@@ -3,48 +3,36 @@ import { Tabs } from 'expo-router';
 import { Platform } from 'react-native';
 
 import { Palette } from '@/constants/theme';
-import { useLabaJaga } from '@/store/LabaJagaContext';
 
 export default function AppTabs() {
-  const { zoneCounts } = useLabaJaga();
-
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: Palette.brandPrimary,
-        tabBarInactiveTintColor: Palette.textSecondary,
+        tabBarInactiveTintColor: Palette.textMuted,
         tabBarStyle: {
           backgroundColor: Palette.bgSurface,
           borderTopWidth: 1,
           borderTopColor: Palette.borderDefault,
-          height: Platform.OS === 'ios' ? 84 : 66,
+          height: Platform.OS === 'ios' ? 84 : 64,
           paddingTop: 6,
           paddingBottom: Platform.OS === 'ios' ? 24 : 8,
+          elevation: 0,
         },
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '700',
           marginTop: 2,
         },
-        tabBarBadgeStyle: {
-          backgroundColor: Palette.dangerText,
-          color: Palette.white,
-          fontSize: 10,
-          fontWeight: '800',
-          minWidth: 18,
-          height: 18,
-          lineHeight: 16,
-        },
       }}>
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Radar Margin',
-          tabBarBadge: zoneCounts.boncos > 0 ? zoneCounts.boncos : undefined,
-          tabBarIcon: ({ color, size }) => (
+          title: 'Home',
+          tabBarIcon: ({ color, size, focused }) => (
             <MaterialCommunityIcons
-              name="shield-alert-outline"
+              name={focused ? 'home-variant' : 'home-variant-outline'}
               size={size}
               color={typeof color === 'string' ? color : Palette.brandPrimary}
             />
@@ -52,25 +40,12 @@ export default function AppTabs() {
         }}
       />
       <Tabs.Screen
-        name="kulakan"
+        name="catatan"
         options={{
-          title: 'Kulakan AI',
-          tabBarIcon: ({ color, size }) => (
+          title: 'Catatan',
+          tabBarIcon: ({ color, size, focused }) => (
             <MaterialCommunityIcons
-              name="microphone-outline"
-              size={size}
-              color={typeof color === 'string' ? color : Palette.brandPrimary}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="simulator"
-        options={{
-          title: 'Simulator',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons
-              name="calculator-variant-outline"
+              name={focused ? 'microphone' : 'microphone-outline'}
               size={size}
               color={typeof color === 'string' ? color : Palette.brandPrimary}
             />
@@ -80,16 +55,36 @@ export default function AppTabs() {
       <Tabs.Screen
         name="pasar"
         options={{
-          title: 'Pasar & Resep',
-          tabBarIcon: ({ color, size }) => (
+          title: 'Pasar',
+          tabBarIcon: ({ color, size, focused }) => (
             <MaterialCommunityIcons
-              name="store-search-outline"
+              name={focused ? 'storefront' : 'storefront-outline'}
               size={size}
               color={typeof color === 'string' ? color : Palette.brandPrimary}
             />
           ),
         }}
       />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Profile',
+          tabBarIcon: ({ color, size, focused }) => (
+            <MaterialCommunityIcons
+              name={focused ? 'account-circle' : 'account-circle-outline'}
+              size={size}
+              color={typeof color === 'string' ? color : Palette.brandPrimary}
+            />
+          ),
+        }}
+      />
+
+      {/* Hidden feature routes navigated from Home grid */}
+      <Tabs.Screen name="pos" options={{ href: null }} />
+      <Tabs.Screen name="produk" options={{ href: null }} />
+      <Tabs.Screen name="radar" options={{ href: null }} />
+      <Tabs.Screen name="simulator" options={{ href: null }} />
+      <Tabs.Screen name="resep" options={{ href: null }} />
     </Tabs>
   );
 }
