@@ -11,12 +11,23 @@ import {
   type Menu,
   type MenuMarginReport,
   type OjolPlatformConfig,
+  type OjolPlatformId,
   type OjolSimulationInput,
   type OjolSimulationResult,
+  type PosChannel,
   type RecipeItem,
   type SurabayaMarketBenchmark,
 } from '@/types/domain';
 import { formatPercent, formatRupiah } from '@/utils/format';
+
+export function getMenuPriceForPlatform(menu: Menu, platformId: OjolPlatformId): number {
+  return menu.sellingPrices?.[platformId] ?? menu.sellingPriceOjol;
+}
+
+export function getMenuPriceForChannel(menu: Menu, channel: PosChannel): number {
+  if (channel === 'offline') return menu.sellingPriceOffline;
+  return getMenuPriceForPlatform(menu, channel);
+}
 
 /**
  * 1. Cost_base = Harga Beli per Satuan Pasar / Display Multiplier
@@ -135,7 +146,7 @@ export function evaluateMenuForPlatform(
     recipeItems,
     ingredientsById
   );
-  const sellingPrice = menu.sellingPriceOjol;
+  const sellingPrice = getMenuPriceForPlatform(menu, platform.id);
   const netPayout = calcNetPayout(
     sellingPrice,
     promoDiscountPct,

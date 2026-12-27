@@ -8,6 +8,7 @@ import {
   type IngredientPriceHistory,
   type Menu,
   type OjolPlatformId,
+  type PosTransaction,
   type RecipeItem,
   type SurabayaMarketBenchmark,
 } from '@/types/domain';
@@ -23,6 +24,7 @@ export interface LabaJagaState {
   recipeItems: RecipeItem[];
   priceHistory: IngredientPriceHistory[];
   benchmarks: SurabayaMarketBenchmark[];
+  posTransactions: PosTransaction[];
 }
 
 const nowIso = () => new Date().toISOString();
@@ -211,6 +213,11 @@ export const INITIAL_SEED_STATE: LabaJagaState = {
       category: 'Penyetan',
       sellingPriceOffline: 18000,
       sellingPriceOjol: 21000,
+      sellingPrices: {
+        gofood: 21000,
+        grabfood: 22500,
+        shopeefood: 21500,
+      },
       overheadPerPortion: 2500,
       targetMarginPct: 22,
       estimatedMonthlyOrders: 240,
@@ -221,6 +228,11 @@ export const INITIAL_SEED_STATE: LabaJagaState = {
       category: 'Makanan Berat',
       sellingPriceOffline: 25000,
       sellingPriceOjol: 29000,
+      sellingPrices: {
+        gofood: 29000,
+        grabfood: 31000,
+        shopeefood: 30000,
+      },
       overheadPerPortion: 2800,
       targetMarginPct: 22,
       estimatedMonthlyOrders: 180,
@@ -231,6 +243,11 @@ export const INITIAL_SEED_STATE: LabaJagaState = {
       category: 'Berkuah',
       sellingPriceOffline: 26000,
       sellingPriceOjol: 30000,
+      sellingPrices: {
+        gofood: 30000,
+        grabfood: 32000,
+        shopeefood: 31000,
+      },
       overheadPerPortion: 3000,
       targetMarginPct: 22,
       estimatedMonthlyOrders: 130,
@@ -241,6 +258,11 @@ export const INITIAL_SEED_STATE: LabaJagaState = {
       category: 'Khas Surabaya',
       sellingPriceOffline: 15000,
       sellingPriceOjol: 19000,
+      sellingPrices: {
+        gofood: 19000,
+        grabfood: 20500,
+        shopeefood: 19500,
+      },
       overheadPerPortion: 2000,
       targetMarginPct: 24,
       estimatedMonthlyOrders: 160,
@@ -251,6 +273,11 @@ export const INITIAL_SEED_STATE: LabaJagaState = {
       category: 'Minuman',
       sellingPriceOffline: 7000,
       sellingPriceOjol: 9000,
+      sellingPrices: {
+        gofood: 9000,
+        grabfood: 10000,
+        shopeefood: 9500,
+      },
       overheadPerPortion: 900,
       targetMarginPct: 35,
       estimatedMonthlyOrders: 280,
@@ -297,7 +324,7 @@ export const INITIAL_SEED_STATE: LabaJagaState = {
       previousPriceDisplay: 68000,
       marketName: 'Pasar Wonokromo',
       sourceType: 'voice_suroboyoan',
-      rawInput: 'Lombok rong kilo 176 ewu nang Pasar Wonokromo',
+      rawInput: 'Beli cabai rawit 2 kilo 176 ribu di Pasar Wonokromo',
       recordedAt: minsAgoIso(25),
     },
     {
@@ -309,7 +336,7 @@ export const INITIAL_SEED_STATE: LabaJagaState = {
       previousPriceDisplay: 31000,
       marketName: 'Pasar Wonokromo',
       sourceType: 'voice_suroboyoan',
-      rawInput: 'Brambang sekilo 36 ewu nang Pasar Wonokromo',
+      rawInput: 'Beli bawang merah 1 kilo 36 ribu di Pasar Wonokromo',
       recordedAt: minsAgoIso(25),
     },
     {
@@ -397,6 +424,40 @@ export const INITIAL_SEED_STATE: LabaJagaState = {
       pasarSoponyono: 131000,
       pasarPabean: 118000,
       updatedAt: nowIso(),
+    },
+  ],
+  posTransactions: [
+    {
+      id: 1,
+      orderNumber: 'LJ-1001',
+      channel: 'offline',
+      paymentMethod: 'qris',
+      items: [
+        { menuId: 4, name: 'Tahu Tek Petis Surabaya', quantity: 2, unitPrice: 15000, unitHpp: 7420 },
+        { menuId: 5, name: 'Es Sinom Segar', quantity: 2, unitPrice: 7000, unitHpp: 2170 },
+      ],
+      subtotal: 44000,
+      platformFee: 0,
+      netRevenue: 44000,
+      totalHpp: 19180,
+      netProfit: 24820,
+      recordedAt: minsAgoIso(45),
+    },
+    {
+      id: 2,
+      orderNumber: 'LJ-1002',
+      channel: 'gofood',
+      paymentMethod: 'ojol',
+      items: [
+        { menuId: 3, name: 'Rawon Daging Rungkut', quantity: 1, unitPrice: 30000, unitHpp: 18296 },
+        { menuId: 5, name: 'Es Sinom Segar', quantity: 1, unitPrice: 9000, unitHpp: 2170 },
+      ],
+      subtotal: 39000,
+      platformFee: 8800,
+      netRevenue: 30200,
+      totalHpp: 20466,
+      netProfit: 9734,
+      recordedAt: minsAgoIso(15),
     },
   ],
 };

@@ -106,15 +106,75 @@ export interface IngredientPriceHistory {
   recordedAt: string;
 }
 
+export interface PlatformPrices {
+  gofood: number;
+  grabfood: number;
+  shopeefood: number;
+}
+
 export interface Menu {
   id: number;
   name: string;
   category: string;
+  imageUri?: string;
+  isAvailable?: boolean;
   sellingPriceOffline: number;
   sellingPriceOjol: number;
+  sellingPrices?: PlatformPrices;
   overheadPerPortion: number;
   targetMarginPct: number;
   estimatedMonthlyOrders: number;
+}
+
+export type PosChannel = 'offline' | 'gofood' | 'grabfood' | 'shopeefood';
+
+export type PaymentMethod = 'tunai' | 'qris' | 'ojol';
+
+export interface PosCartItem {
+  menuId: number;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  unitHpp: number;
+}
+
+export interface PosTransaction {
+  id: number;
+  orderNumber: string;
+  channel: PosChannel;
+  paymentMethod: PaymentMethod;
+  items: PosCartItem[];
+  subtotal: number;
+  platformFee: number;
+  netRevenue: number;
+  totalHpp: number;
+  netProfit: number;
+  cashReceived?: number;
+  changeAmount?: number;
+  recordedAt: string;
+}
+
+export interface ProductInput {
+  id?: number;
+  name: string;
+  category: string;
+  imageUri?: string;
+  sellingPriceOffline: number;
+  sellingPriceGoFood: number;
+  sellingPriceGrabFood: number;
+  sellingPriceShopeeFood: number;
+  overheadPerPortion: number;
+  targetMarginPct: number;
+  isAvailable?: boolean;
+  manualRecipe?: { ingredientId: number; quantityBaseUnit: number }[];
+}
+
+export interface TodayPosSummary {
+  orderCount: number;
+  grossSales: number;
+  netRevenue: number;
+  totalHpp: number;
+  netProfit: number;
 }
 
 export interface RecipeItem {

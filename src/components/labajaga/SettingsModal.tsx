@@ -95,7 +95,7 @@ function SettingsForm({ onClose }: { onClose: () => void }) {
           placeholderTextColor={Palette.textMuted}
         />
         <Text style={styles.helper}>
-          Kosongkan untuk berjalan 100% offline dengan SuroboyoanPasarNLP & database lokal
+          Kosongkan untuk berjalan 100% offline dengan AI parser Bahasa Indonesia & database lokal
           di perangkat Anda (biaya API Rp0).
         </Text>
       </View>

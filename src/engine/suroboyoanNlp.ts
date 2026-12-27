@@ -1,6 +1,7 @@
 /**
- * SuroboyoanPasarNLP — Local Dialect & Handwritten Receipt Parser (Rp0 Cost)
- * Understands East Java / Suroboyoan numerals, commodity aliases, units, and Surabaya markets.
+ * PasarIndonesiaNLP — Local Spoken Indonesian & Receipt Parser (Rp0 Cost)
+ * Supports standard spoken Bahasa Indonesia compound numbers, units, and Surabaya markets
+ * (while remaining backward-compatible with common East Java market aliases).
  */
 
 import { type Ingredient, type ParsedPasarItem, type PasarParseResult } from '@/types/domain';
@@ -17,7 +18,7 @@ export const INGREDIENT_ALIASES: AliasSpec[] = [
     canonicalKey: 'cabai_rawit',
     name: 'Cabai Rawit',
     defaultDisplayUnit: 'kg',
-    aliases: ['lombok rawit', 'lombok cilik', 'cabai rawit', 'cabe rawit', 'lombok', 'rawit', 'cabe'],
+    aliases: ['cabai rawit', 'cabe rawit', 'cabai', 'cabe', 'lombok rawit', 'lombok cilik', 'lombok', 'rawit'],
   },
   {
     canonicalKey: 'bawang_merah',
@@ -41,7 +42,7 @@ export const INGREDIENT_ALIASES: AliasSpec[] = [
     canonicalKey: 'ayam_potong',
     name: 'Ayam Potong',
     defaultDisplayUnit: 'kg',
-    aliases: ['daging ayam', 'ayam potong', 'ayam', 'pitik'],
+    aliases: ['ayam potong', 'daging ayam', 'ayam', 'pitik'],
   },
   {
     canonicalKey: 'daging_sapi',
@@ -121,52 +122,59 @@ const SURABAYA_MARKETS: { label: string; patterns: string[] }[] = [
   { label: 'Pasar Pucang Anom', patterns: ['pucang anom', 'pucang'] },
 ];
 
-const NUMBER_WORDS: Record<string, number> = {
-  setengah: 0.5,
-  stengah: 0.5,
-  seprapat: 0.25,
-  saprapat: 0.25,
-  prapat: 0.25,
-  sekilo: 1,
-  sak: 1,
-  se: 1,
-  sa: 1,
+const INDONESIAN_ONES: Record<string, number> = {
+  nol: 0,
   satu: 1,
   siji: 1,
+  dua: 2,
   rong: 2,
   loro: 2,
-  dua: 2,
+  tiga: 3,
   telung: 3,
   telu: 3,
-  tiga: 3,
+  empat: 4,
   patang: 4,
   papat: 4,
-  empat: 4,
-  limang: 5,
   lima: 5,
+  limang: 5,
+  enam: 6,
   enem: 6,
   nem: 6,
-  enam: 6,
+  tujuh: 7,
   pitung: 7,
   pitu: 7,
-  tujuh: 7,
+  delapan: 8,
   wolung: 8,
   wolu: 8,
-  delapan: 8,
+  sembilan: 9,
   sangang: 9,
   sanga: 9,
-  sembilan: 9,
-  sepuluh: 10,
-  sewelas: 11,
-  rolas: 12,
-  limolas: 15,
-  rongpuluh: 20,
-  selawe: 25,
-  seket: 50,
-  sewidak: 60,
-  satus: 100,
-  seratus: 100,
 };
+
+const SPOKEN_NUMBER_TOKENS = new Set<string>([
+  ...Object.keys(INDONESIAN_ONES),
+  'sepuluh',
+  'sebelas',
+  'belas',
+  'puluh',
+  'seratus',
+  'ratus',
+  'seribu',
+  'ribu',
+  'rb',
+  'ewu',
+  'sejuta',
+  'juta',
+  'jt',
+  'setengah',
+  'stengah',
+  'seperempat',
+  'seprapat',
+  'saprapat',
+  'selawe',
+  'seket',
+  'sewidak',
+]);
 
 function detectMarket(text: string): string | null {
   const lower = text.toLowerCase();
@@ -178,52 +186,165 @@ function detectMarket(text: string): string | null {
   return null;
 }
 
-function normalizeTextForParsing(raw: string): string {
-  return raw
+/**
+ * Converts spoken Bahasa Indonesia compound numbers into numeric digits.
+ * Examples:
+ * - "seratus delapan puluh ribu" -> "180000"
+ * - "dua ratus dua puluh ribu" -> "220000"
+ * - "lima puluh satu ribu" -> "51000"
+ * - "seperempat kilo" -> "0.25 kg"
+ * - "satu setengah kilo" -> "1.5 kg"
+ * - "dua kilogram" -> "2 kg"
+ */
+export function normalizeIndonesianNumbers(raw: string): string {
+  let s = raw
     .toLowerCase()
+    .replace(/rp\.?\s*/g, '')
+    .replace(/\brupiah\b/g, ' ')
+    .replace(/(\d)\.(\d{3})/g, '$1$2')
+    .replace(/(\d)\.(\d{3})/g, '$1$2')
+    .replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2')
+    .replace(/\bkilogram\b/g, 'kg')
+    .replace(/\bkilo\b/g, 'kg')
+    .replace(/\bgram\b/g, 'g')
     .replace(/\bsekilo\b/g, '1 kg')
     .replace(/\bsakilo\b/g, '1 kg')
     .replace(/\bseliter\b/g, '1 liter')
     .replace(/\bseekor\b/g, '1 ekor')
-    .replace(/\bsak\s+kilo\b/g, '1 kg')
-    .replace(/\bsetengah\s+kilo\b/g, '0.5 kg')
-    .replace(/\bstengah\s+kilo\b/g, '0.5 kg')
-    .replace(/\bseprapat\b/g, '0.25 kg')
-    .replace(/\bsaprapat\b/g, '0.25 kg')
+    .replace(/\bsepak\b/g, '1 pak')
+    .replace(/\bsatu\s+setengah\b/g, '1.5')
+    .replace(/\bdua\s+setengah\b/g, '2.5')
+    .replace(/\btiga\s+setengah\b/g, '3.5')
+    .replace(/\bempat\s+setengah\b/g, '4.5')
+    .replace(/\blima\s+setengah\b/g, '5.5')
+    .replace(/\bsetengah\b/g, '0.5')
+    .replace(/\bstengah\b/g, '0.5')
+    .replace(/\bseperempat\b/g, '0.25')
+    .replace(/\bseprapat\b/g, '0.25')
+    .replace(/\bsaprapat\b/g, '0.25')
+    .replace(/\bsak\b/g, '1')
     .replace(/\bselawe\s+(ewu|rb|ribu|k)\b/g, '25000')
     .replace(/\bseket\s+(ewu|rb|ribu|k)\b/g, '50000')
     .replace(/\bsewidak\s+(ewu|rb|ribu|k)\b/g, '60000')
     .replace(/\bselawe\b/g, '25000')
     .replace(/\bseket\b/g, '50000')
     .replace(/\bsewidak\b/g, '60000')
-    .replace(/\bsatus\s+(ewu|rb|ribu|k)\b/g, '100000')
-    .replace(/\bseratus\s+(ewu|rb|ribu|k)\b/g, '100000')
-    .replace(/rp\.?\s*/g, '')
-    .replace(/(\d)\.(\d{3})/g, '$1$2')
-    .replace(/(\d)\.(\d{3})/g, '$1$2')
-    .replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2');
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const tokens = s.split(' ');
+  const out: string[] = [];
+  let i = 0;
+
+  while (i < tokens.length) {
+    const tok = tokens[i];
+    const isNumericLiteral = /^\d+(?:\.\d+)?$/.test(tok);
+    const isSpoken = SPOKEN_NUMBER_TOKENS.has(tok);
+
+    if (!isNumericLiteral && !isSpoken) {
+      out.push(tok);
+      i++;
+      continue;
+    }
+
+    // Consume a contiguous spoken-number phrase and evaluate with proper Indonesian place values
+    let total = 0;
+    let group = 0;
+    let pending = 0;
+    let consumed = 0;
+
+    while (i + consumed < tokens.length) {
+      const t = tokens[i + consumed];
+      if (/^\d+(?:\.\d+)?$/.test(t)) {
+        // Avoid merging two separate raw numbers like "2 180000"
+        if (consumed > 0 && (pending > 0 || group > 0)) break;
+        pending = parseFloat(t);
+        consumed++;
+      } else if (t in INDONESIAN_ONES) {
+        if (consumed > 0 && pending > 0 && pending < 10) break;
+        pending += INDONESIAN_ONES[t];
+        consumed++;
+      } else if (t === 'sepuluh') {
+        pending += 10;
+        consumed++;
+      } else if (t === 'sebelas') {
+        pending += 11;
+        consumed++;
+      } else if (t === 'belas') {
+        pending = (pending === 0 ? 1 : pending) + 10;
+        consumed++;
+      } else if (t === 'puluh') {
+        group += (pending === 0 ? 1 : pending) * 10;
+        pending = 0;
+        consumed++;
+      } else if (t === 'seratus') {
+        group += 100;
+        consumed++;
+      } else if (t === 'ratus') {
+        group += (pending === 0 ? 1 : pending) * 100;
+        pending = 0;
+        consumed++;
+      } else if (t === 'seribu') {
+        total += 1000;
+        group = 0;
+        pending = 0;
+        consumed++;
+      } else if (t === 'ribu' || t === 'rb' || t === 'ewu') {
+        const chunk = group + pending;
+        total += (chunk === 0 ? 1 : chunk) * 1000;
+        group = 0;
+        pending = 0;
+        consumed++;
+      } else if (t === 'sejuta') {
+        total += 1_000_000;
+        group = 0;
+        pending = 0;
+        consumed++;
+      } else if (t === 'juta' || t === 'jt') {
+        const chunk = group + pending;
+        total += (chunk === 0 ? 1 : chunk) * 1_000_000;
+        group = 0;
+        pending = 0;
+        consumed++;
+      } else if (/^(\d+(?:\.\d+)?)k$/i.test(t)) {
+        const km = t.match(/^(\d+(?:\.\d+)?)k$/i);
+        total += km ? parseFloat(km[1]) * 1000 : 0;
+        group = 0;
+        pending = 0;
+        consumed++;
+      } else {
+        break;
+      }
+    }
+
+    if (consumed > 0) {
+      const value = total + group + pending;
+      out.push(Number.isInteger(value) ? String(value) : String(value));
+      i += consumed;
+    } else {
+      out.push(tok);
+      i++;
+    }
+  }
+
+  s = out.join(' ');
+  // Normalize compact "95k" or "180k" if attached directly
+  s = s.replace(/\b(\d+(?:\.\d+)?)k\b/gi, (_, num: string) => String(Math.round(parseFloat(num) * 1000)));
+  return s;
 }
 
 function parsePriceFromSegment(segment: string): number | null {
-  // Check explicit multiplied format: "180 ewu", "48 rb", "16 ribu", "95k", "1.5 juta"
-  const multMatch = segment.match(/(\d+(?:\.\d+)?)\s*(ewu|rb|ribu|k|atus|ratus|juta|jt)\b/i);
-  if (multMatch) {
-    const num = parseFloat(multMatch[1]);
-    const unit = multMatch[2].toLowerCase();
-    if (unit === 'juta' || unit === 'jt') return Math.round(num * 1_000_000);
-    if (unit === 'atus' || unit === 'ratus') return Math.round(num * 100);
-    return Math.round(num * 1000);
-  }
-
-  // Check standalone "selawe ewu" already converted to 25000 or raw big numbers >= 1000
-  const numberMatches = [...segment.matchAll(/\b(\d{4,7})\b/g)];
+  // Handle explicit big numbers >= 1000 (spoken numbers already normalized to digits)
+  const numberMatches = [...segment.matchAll(/\b(\d{4,8})\b/g)];
   if (numberMatches.length > 0) {
     const last = numberMatches[numberMatches.length - 1][1];
     return parseInt(last, 10);
   }
 
-  // Check trailing number after '@' or 'total' or 'dadi'
-  const afterKeyword = segment.match(/(?:@|total|dadi|bayar|harga|regone|reganya)\s*(\d+(?:\.\d+)?)/i);
+  // Handle trailing number after '@', 'total', 'harga', 'bayar', 'seharga'
+  const afterKeyword = segment.match(
+    /(?:@|total|harga|bayar|seharga|dadi|regone|reganya)\s*(\d+(?:\.\d+)?)/i
+  );
   if (afterKeyword) {
     const val = parseFloat(afterKeyword[1]);
     return val < 1000 ? Math.round(val * 1000) : Math.round(val);
@@ -233,41 +354,20 @@ function parsePriceFromSegment(segment: string): number | null {
 }
 
 function parseQuantityFromSegment(segment: string, defaultUnit: string): number {
-  // Prefer explicit number + unit before the price
   const unitRegex =
-    /(\d+(?:\.\d+)?)\s*(kg|kilo|g|gr|gram|ons|liter|ltr|l|ekor|pak|bks|bungkus|krat|ikat|papan)\b/i;
+    /(\d+(?:\.\d+)?)\s*(kg|g|gr|ons|liter|ltr|l|ekor|pak|bks|bungkus|krat|ikat|papan)\b/i;
   const m = segment.match(unitRegex);
   if (m) {
     const val = parseFloat(m[1]);
     const unit = m[2].toLowerCase();
     if (unit === 'ons') return val * 0.1;
-    if (unit === 'g' || unit === 'gr' || unit === 'gram') {
+    if (unit === 'g' || unit === 'gr') {
       return defaultUnit === 'kg' ? val / 1000 : val;
     }
     return val;
   }
 
-  // Look for Suroboyoan number word right before unit or standalone
-  const tokens = segment.split(/\s+/);
-  for (let i = 0; i < tokens.length; i++) {
-    const tok = tokens[i];
-    if (tok in NUMBER_WORDS && NUMBER_WORDS[tok] <= 100) {
-      const next = tokens[i + 1] ?? '';
-      if (
-        ['kg', 'kilo', 'liter', 'ltr', 'l', 'ekor', 'pak', 'bungkus', 'ons', 'ikat', 'papan'].includes(
-          next
-        )
-      ) {
-        const v = NUMBER_WORDS[tok];
-        return next === 'ons' ? v * 0.1 : v;
-      }
-      if (NUMBER_WORDS[tok] <= 20 && i < tokens.length - 1) {
-        return NUMBER_WORDS[tok];
-      }
-    }
-  }
-
-  // Handle "2 lombok 180000" where small number appears first
+  // Handle "2 cabai rawit 180000" where small quantity appears before ingredient
   const leadingSmall = segment.match(/(?:^|\s)(\d{1,2}(?:\.\d+)?)\s+(?=[a-z])/);
   if (leadingSmall) {
     const v = parseFloat(leadingSmall[1]);
@@ -300,9 +400,9 @@ export function parseSuroboyoanPasarInput(
     ingByKey[ing.canonicalKey] = ing;
   }
 
-  // Split by newlines, commas, semicolons, or 'karo' / 'lan' / 'dan'
+  // Split by newlines, commas, semicolons, or Indonesian/Javanese conjunctions
   const rawSegments = rawText
-    .split(/[\n,;]+|\s+\b(?:karo|lan|dan)\b\s+/i)
+    .split(/[\n,;]+|\s+\b(?:dan|sama|serta|karo|lan)\b\s+/i)
     .map((s) => s.trim())
     .filter((s) => s.length >= 3);
 
@@ -311,17 +411,17 @@ export function parseSuroboyoanPasarInput(
 
   for (let i = 0; i < rawSegments.length; i++) {
     const segRaw = rawSegments[i];
-    // Strip trailing market phrase so numbers/names don't collide
-    const segClean = normalizeTextForParsing(segRaw).replace(
-      /\b(nang|ning|di|saka|teka|dari)\s+(pasar\s+)?[a-z\s]+$/i,
+    // Strip trailing market phrase so market names/words don't interfere with parsing
+    const withoutMarket = segRaw.replace(
+      /\s*\b(di|dari|ke|nang|ning|saka|teka)\s+(pasar\s+)?[a-z\s]+$/i,
       ''
     );
+    const segClean = normalizeIndonesianNumbers(withoutMarket);
 
     const aliasHit = findMatchingAlias(segClean);
     const price = parsePriceFromSegment(segClean);
 
     if (!aliasHit || !price || price <= 0) {
-      // Ignore pure header/footer lines on receipts
       if (
         !/^(pasar|nota|tgl|tanggal|total|kasir|terima|suwun|belanja)/i.test(segRaw.trim()) &&
         segRaw.trim().length > 4
@@ -335,8 +435,9 @@ export function parseSuroboyoanPasarInput(
     const displayUnit = existing?.displayUnit ?? aliasHit.spec.defaultDisplayUnit;
     const qtyDisplay = Math.max(0.1, parseQuantityFromSegment(segClean, displayUnit));
 
-    // Heuristic: on receipts like "Cabe rawit 2kg @86000", '@' indicates unit price not total!
-    const isUnitPrice = /@|\/kg|\/ltr|\/liter|\/ekor|\/pak|per\s*(kg|liter|ekor|pak)/i.test(segRaw);
+    const isUnitPrice = /@|\/kg|\/ltr|\/liter|\/ekor|\/pak|per\s*(kg|kilo|liter|ekor|pak)/i.test(
+      segRaw
+    );
     const pricePerDisplayUnit = isUnitPrice ? price : Math.round(price / qtyDisplay);
     const totalPaid = isUnitPrice ? Math.round(price * qtyDisplay) : price;
 
@@ -369,3 +470,5 @@ export function parseSuroboyoanPasarInput(
     unrecognizedLines,
   };
 }
+
+export const parsePasarIndonesiaInput = parseSuroboyoanPasarInput;

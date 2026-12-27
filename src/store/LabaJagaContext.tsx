@@ -10,7 +10,14 @@ import {
 } from 'react';
 
 import { INITIAL_SEED_STATE, type LabaJagaState } from '@/data/surabayaSeed';
-import { buildMarketRadar, evaluateMenuForPlatform } from '@/engine/marginEngine';
+import {
+  buildMarketRadar,
+  calcMenuHpp,
+  calcRecommendedPrice,
+  evaluateMenuForPlatform,
+  getMenuPriceForChannel,
+} from '@/engine/marginEngine';
+import { estimateMenusFromText } from '@/engine/recipeEstimator';
 import {
   type EstimatedMenuDraft,
   type IngestSummary,
@@ -22,8 +29,14 @@ import {
   OJOL_PLATFORMS,
   type OjolPlatformId,
   type ParsedPasarItem,
+  type PaymentMethod,
+  type PosCartItem,
+  type PosChannel,
+  type PosTransaction,
+  type ProductInput,
   type RecipeItem,
   type SourceType,
+  type TodayPosSummary,
 } from '@/types/domain';
 
 const STORAGE_KEY = '@labajaga/state/v1';
@@ -41,11 +54,13 @@ interface LabaJagaContextValue {
   menuReports: MenuMarginReport[];
   zoneCounts: ZoneCounts;
   marketRadar: MarketRadarRow[];
+  todayPosSummary: TodayPosSummary;
   setSelectedPlatform: (platform: OjolPlatformId) => void;
   applyRecommendedOjolPrice: (
     menuId: number,
     newPrice: number,
-    extraMonthlySaving?: number
+    extraMonthlySaving?: number,
+    platformId?: OjolPlatformId
   ) => void;
   updateMenuPrices: (menuId: number, offlinePrice: number, ojolPrice: number) => void;
   updateRecipeQuantity: (menuId: number, ingredientId: number, newQtyBase: number) => void;
@@ -56,6 +71,15 @@ interface LabaJagaContextValue {
     rawInput: string
   ) => IngestSummary;
   addEstimatedMenus: (drafts: EstimatedMenuDraft[]) => number;
+  saveProduct: (input: ProductInput) => number;
+  deleteMenu: (menuId: number) => void;
+  toggleMenuAvailability: (menuId: number) => void;
+  recordPosTransaction: (input: {
+    channel: PosChannel;
+    paymentMethod: PaymentMethod;
+    items: { menuId: number; quantity: number }[];
+    cashReceived?: number;
+  }) => PosTransaction | null;
   applyMarketBenchmarkPrice: (canonicalKey: string, marketName: string, price: number) => void;
   updateMerchantSettings: (patch: {
     merchantName?: string;
@@ -82,9 +106,21 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
         if (!active || !raw) return;
         const parsed = JSON.parse(raw) as Partial<LabaJagaState>;
         if (parsed && Array.isArray(parsed.menus) && Array.isArray(parsed.ingredients)) {
+          const migratedMenus = parsed.menus.map((m) => ({
+            ...m,
+            sellingPrices: m.sellingPrices ?? {
+              gofood: m.sellingPriceOjol,
+              grabfood: m.sellingPriceOjol + 1500,
+              shopeefood: m.sellingPriceOjol + 500,
+            },
+          }));
           setState((prev) => ({
             ...prev,
             ...parsed,
+            menus: migratedMenus,
+            posTransactions: Array.isArray(parsed.posTransactions)
+              ? parsed.posTransactions
+              : prev.posTransactions,
           }));
         }
       })
@@ -138,19 +174,60 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
     [state.ingredients, state.benchmarks]
   );
 
+  const todayPosSummary = useMemo<TodayPosSummary>(() => {
+    const todayKey = new Date().toISOString().slice(0, 10);
+    let orderCount = 0;
+    let grossSales = 0;
+    let netRevenue = 0;
+    let totalHpp = 0;
+    let netProfit = 0;
+
+    for (const tx of state.posTransactions ?? []) {
+      if (tx.recordedAt.slice(0, 10) !== todayKey) continue;
+      orderCount++;
+      grossSales += tx.subtotal;
+      netRevenue += tx.netRevenue;
+      totalHpp += tx.totalHpp;
+      netProfit += tx.netProfit;
+    }
+
+    return { orderCount, grossSales, netRevenue, totalHpp, netProfit };
+  }, [state.posTransactions]);
+
   const setSelectedPlatform = useCallback((platform: OjolPlatformId) => {
     setState((prev) => ({ ...prev, selectedPlatform: platform }));
   }, []);
 
   const applyRecommendedOjolPrice = useCallback(
-    (menuId: number, newPrice: number, extraMonthlySaving = 0) => {
-      setState((prev) => ({
-        ...prev,
-        savedMonthlyMarginRp: prev.savedMonthlyMarginRp + Math.max(0, Math.round(extraMonthlySaving)),
-        menus: prev.menus.map((m) =>
-          m.id === menuId ? { ...m, sellingPriceOjol: Math.round(newPrice) } : m
-        ),
-      }));
+    (
+      menuId: number,
+      newPrice: number,
+      extraMonthlySaving = 0,
+      platformId?: OjolPlatformId
+    ) => {
+      const rounded = Math.round(newPrice);
+      setState((prev) => {
+        const targetPlatform = platformId ?? prev.selectedPlatform;
+        return {
+          ...prev,
+          savedMonthlyMarginRp:
+            prev.savedMonthlyMarginRp + Math.max(0, Math.round(extraMonthlySaving)),
+          menus: prev.menus.map((m) => {
+            if (m.id !== menuId) return m;
+            const currentPrices = m.sellingPrices ?? {
+              gofood: m.sellingPriceOjol,
+              grabfood: m.sellingPriceOjol + 1500,
+              shopeefood: m.sellingPriceOjol + 500,
+            };
+            const nextPrices = { ...currentPrices, [targetPlatform]: rounded };
+            return {
+              ...m,
+              sellingPriceOjol: targetPlatform === 'gofood' ? rounded : nextPrices.gofood,
+              sellingPrices: nextPrices,
+            };
+          }),
+        };
+      });
     },
     []
   );
@@ -319,12 +396,32 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
 
       for (const draft of drafts) {
         const newMenuId = nextMenuId++;
+        const gofoodPrice = calcRecommendedPrice(
+          draft.estimatedHpp,
+          0,
+          OJOL_PLATFORMS.gofood.commissionPct,
+          OJOL_PLATFORMS.gofood.fixedFee,
+          draft.targetMarginPct
+        );
+        const grabfoodPrice = calcRecommendedPrice(
+          draft.estimatedHpp,
+          0,
+          OJOL_PLATFORMS.grabfood.commissionPct,
+          OJOL_PLATFORMS.grabfood.fixedFee,
+          draft.targetMarginPct
+        ) + 500;
+        const shopeefoodPrice = gofoodPrice + 500;
         const newMenu: Menu = {
           id: newMenuId,
           name: draft.name,
           category: draft.category,
           sellingPriceOffline: draft.sellingPriceOffline,
-          sellingPriceOjol: draft.sellingPriceOjol,
+          sellingPriceOjol: gofoodPrice,
+          sellingPrices: {
+            gofood: gofoodPrice,
+            grabfood: grabfoodPrice,
+            shopeefood: shopeefoodPrice,
+          },
           overheadPerPortion: draft.overheadPerPortion,
           targetMarginPct: draft.targetMarginPct,
           estimatedMonthlyOrders: 120,
@@ -369,6 +466,220 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
 
     return drafts.length;
   }, []);
+
+  const saveProduct = useCallback((input: ProductInput): number => {
+    const isEdit = typeof input.id === 'number';
+    let savedId = input.id ?? 0;
+
+    setState((prev) => {
+      const now = new Date().toISOString();
+      const nextIngredients = [...prev.ingredients];
+      const nextMenus = [...prev.menus];
+      let nextRecipeItems = [...prev.recipeItems];
+
+      let nextIngId = nextIngredients.reduce((mx, i) => Math.max(mx, i.id), 0) + 1;
+      let nextMenuId = nextMenus.reduce((mx, m) => Math.max(mx, m.id), 0) + 1;
+      let nextRiId = nextRecipeItems.reduce((mx, r) => Math.max(mx, r.id), 0) + 1;
+
+      if (isEdit && input.id !== undefined) {
+        savedId = input.id;
+        const idx = nextMenus.findIndex((m) => m.id === input.id);
+        if (idx >= 0) {
+          nextMenus[idx] = {
+            ...nextMenus[idx],
+            name: input.name.trim(),
+            category: input.category,
+            imageUri: input.imageUri,
+            isAvailable: input.isAvailable ?? nextMenus[idx].isAvailable ?? true,
+            sellingPriceOffline: Math.max(500, Math.round(input.sellingPriceOffline)),
+            sellingPriceOjol: Math.max(500, Math.round(input.sellingPriceGoFood)),
+            sellingPrices: {
+              gofood: Math.max(500, Math.round(input.sellingPriceGoFood)),
+              grabfood: Math.max(500, Math.round(input.sellingPriceGrabFood)),
+              shopeefood: Math.max(500, Math.round(input.sellingPriceShopeeFood)),
+            },
+            overheadPerPortion: Math.max(0, Math.round(input.overheadPerPortion)),
+            targetMarginPct: input.targetMarginPct || 22,
+          };
+        }
+
+        if (input.manualRecipe) {
+          nextRecipeItems = nextRecipeItems.filter((ri) => ri.menuId !== input.id);
+          for (const line of input.manualRecipe) {
+            if (line.quantityBaseUnit <= 0) continue;
+            nextRecipeItems.push({
+              id: nextRiId++,
+              menuId: input.id,
+              ingredientId: line.ingredientId,
+              quantityBaseUnit: line.quantityBaseUnit,
+            });
+          }
+        }
+      } else {
+        savedId = nextMenuId++;
+        const newMenu: Menu = {
+          id: savedId,
+          name: input.name.trim(),
+          category: input.category,
+          imageUri: input.imageUri,
+          isAvailable: input.isAvailable ?? true,
+          sellingPriceOffline: Math.max(500, Math.round(input.sellingPriceOffline)),
+          sellingPriceOjol: Math.max(500, Math.round(input.sellingPriceGoFood)),
+          sellingPrices: {
+            gofood: Math.max(500, Math.round(input.sellingPriceGoFood)),
+            grabfood: Math.max(500, Math.round(input.sellingPriceGrabFood)),
+            shopeefood: Math.max(500, Math.round(input.sellingPriceShopeeFood)),
+          },
+          overheadPerPortion: Math.max(0, Math.round(input.overheadPerPortion)),
+          targetMarginPct: input.targetMarginPct || 22,
+          estimatedMonthlyOrders: 120,
+        };
+        nextMenus.unshift(newMenu);
+
+        if (input.manualRecipe && input.manualRecipe.length > 0) {
+          for (const line of input.manualRecipe) {
+            if (line.quantityBaseUnit <= 0) continue;
+            nextRecipeItems.push({
+              id: nextRiId++,
+              menuId: savedId,
+              ingredientId: line.ingredientId,
+              quantityBaseUnit: line.quantityBaseUnit,
+            });
+          }
+        } else {
+          const drafts = estimateMenusFromText(input.name, nextIngredients);
+          const draft = drafts[0];
+          if (draft) {
+            for (const line of draft.recipeLines) {
+              let ing = nextIngredients.find((i) => i.canonicalKey === line.canonicalKey);
+              if (!ing) {
+                ing = {
+                  id: nextIngId++,
+                  canonicalKey: line.canonicalKey,
+                  name: line.name,
+                  category: input.category === 'Minuman' ? 'Minuman' : 'Lainnya',
+                  baseUnit: line.baseUnit,
+                  displayUnit: line.displayUnit,
+                  displayMultiplier: line.displayMultiplier,
+                  currentPriceDisplay: line.defaultPriceDisplay,
+                  lastMarketSource: 'Estimasi Auto-Resep',
+                  updatedAt: now,
+                };
+                nextIngredients.push(ing);
+              }
+              nextRecipeItems.push({
+                id: nextRiId++,
+                menuId: savedId,
+                ingredientId: ing.id,
+                quantityBaseUnit: line.quantityBaseUnit,
+              });
+            }
+          }
+        }
+      }
+
+      return {
+        ...prev,
+        ingredients: nextIngredients,
+        menus: nextMenus,
+        recipeItems: nextRecipeItems,
+      };
+    });
+
+    return savedId;
+  }, []);
+
+  const deleteMenu = useCallback((menuId: number) => {
+    setState((prev) => ({
+      ...prev,
+      menus: prev.menus.filter((m) => m.id !== menuId),
+      recipeItems: prev.recipeItems.filter((ri) => ri.menuId !== menuId),
+    }));
+  }, []);
+
+  const toggleMenuAvailability = useCallback((menuId: number) => {
+    setState((prev) => ({
+      ...prev,
+      menus: prev.menus.map((m) =>
+        m.id === menuId ? { ...m, isAvailable: !(m.isAvailable ?? true) } : m
+      ),
+    }));
+  }, []);
+
+  const recordPosTransaction = useCallback(
+    (input: {
+      channel: PosChannel;
+      paymentMethod: PaymentMethod;
+      items: { menuId: number; quantity: number }[];
+      cashReceived?: number;
+    }): PosTransaction | null => {
+      const cartItems: PosCartItem[] = [];
+      let subtotal = 0;
+      let totalHpp = 0;
+
+      for (const line of input.items) {
+        if (line.quantity <= 0) continue;
+        const menu = state.menus.find((m) => m.id === line.menuId);
+        if (!menu) continue;
+        const unitPrice = getMenuPriceForChannel(menu, input.channel);
+        const unitHpp = Math.round(
+          calcMenuHpp(menu, state.recipeItems, ingredientsById).hppTotal
+        );
+        subtotal += unitPrice * line.quantity;
+        totalHpp += unitHpp * line.quantity;
+        cartItems.push({
+          menuId: menu.id,
+          name: menu.name,
+          quantity: line.quantity,
+          unitPrice,
+          unitHpp,
+        });
+      }
+
+      if (cartItems.length === 0) return null;
+
+      let platformFee = 0;
+      if (input.channel !== 'offline') {
+        const plat = OJOL_PLATFORMS[input.channel];
+        platformFee = Math.round(subtotal * (plat.commissionPct / 100) + plat.fixedFee);
+      }
+
+      const netRevenue = subtotal - platformFee;
+      const netProfit = netRevenue - totalHpp;
+      const nextId =
+        (state.posTransactions ?? []).reduce((mx, tx) => Math.max(mx, tx.id), 0) + 1;
+      const orderNumber = `LJ-${String(1000 + nextId)}`;
+
+      const cashReceived =
+        input.paymentMethod === 'tunai' ? Math.max(subtotal, input.cashReceived ?? subtotal) : undefined;
+      const changeAmount =
+        cashReceived !== undefined ? Math.max(0, cashReceived - subtotal) : undefined;
+
+      const tx: PosTransaction = {
+        id: nextId,
+        orderNumber,
+        channel: input.channel,
+        paymentMethod: input.paymentMethod,
+        items: cartItems,
+        subtotal,
+        platformFee,
+        netRevenue,
+        totalHpp,
+        netProfit,
+        cashReceived,
+        changeAmount,
+        recordedAt: new Date().toISOString(),
+      };
+
+      setState((prev) => ({
+        ...prev,
+        posTransactions: [tx, ...(prev.posTransactions ?? [])].slice(0, 120),
+      }));
+
+      return tx;
+    },
+    [state.menus, state.recipeItems, state.posTransactions, ingredientsById]
+  );
 
   const applyMarketBenchmarkPrice = useCallback(
     (canonicalKey: string, marketName: string, price: number) => {
@@ -442,12 +753,17 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
       menuReports,
       zoneCounts,
       marketRadar,
+      todayPosSummary,
       setSelectedPlatform,
       applyRecommendedOjolPrice,
       updateMenuPrices,
       updateRecipeQuantity,
       ingestParsedItems,
       addEstimatedMenus,
+      saveProduct,
+      deleteMenu,
+      toggleMenuAvailability,
+      recordPosTransaction,
       applyMarketBenchmarkPrice,
       updateMerchantSettings,
       resetDemoData,
@@ -459,12 +775,17 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
       menuReports,
       zoneCounts,
       marketRadar,
+      todayPosSummary,
       setSelectedPlatform,
       applyRecommendedOjolPrice,
       updateMenuPrices,
       updateRecipeQuantity,
       ingestParsedItems,
       addEstimatedMenus,
+      saveProduct,
+      deleteMenu,
+      toggleMenuAvailability,
+      recordPosTransaction,
       applyMarketBenchmarkPrice,
       updateMerchantSettings,
       resetDemoData,
