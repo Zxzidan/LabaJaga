@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import * as Haptics from 'expo-haptics';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
   Platform,
@@ -17,7 +17,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MarginZonePill } from '@/components/labajaga/MarginZonePill';
 import { SuroBoyoBanner } from '@/components/labajaga/SuroBoyoBanner';
 import { Fonts, MarginZones, MaxContentWidth, Palette, Radii } from '@/constants/theme';
-import { calcMenuHpp, simulateOjolPromo } from '@/engine/marginEngine';
+import {
+  calcMenuHpp,
+  getMenuPriceForPlatform,
+  simulateOjolPromo,
+} from '@/engine/marginEngine';
 import { useLabaJaga } from '@/store/LabaJagaContext';
 import {
   BUNDLING_OPTIONS,
@@ -42,8 +46,8 @@ export default function SimulatorScreen() {
   });
   const [sellingPrice, setSellingPrice] = useState<number>(() => {
     const parsedId = menuIdParam ? Number(menuIdParam) : NaN;
-    const match = state.menus.find((m) => m.id === parsedId);
-    return match?.sellingPriceOjol ?? state.menus[0]?.sellingPriceOjol ?? 21000;
+    const match = state.menus.find((m) => m.id === parsedId) ?? state.menus[0];
+    return match ? getMenuPriceForPlatform(match, state.selectedPlatform) : 21000;
   });
   const [lastRouteMenuId, setLastRouteMenuId] = useState<string | undefined>(menuIdParam);
   const [promoPct, setPromoPct] = useState<number>(20);
@@ -57,7 +61,7 @@ export default function SimulatorScreen() {
     const match = state.menus.find((m) => m.id === parsedId);
     if (match) {
       setSelectedMenuId(match.id);
-      setSellingPrice(match.sellingPriceOjol);
+      setSellingPrice(getMenuPriceForPlatform(match, state.selectedPlatform));
       setAppliedToast(null);
     }
   }
@@ -95,25 +99,35 @@ export default function SimulatorScreen() {
     const m = state.menus.find((x) => x.id === id);
     if (!m) return;
     setSelectedMenuId(m.id);
-    setSellingPrice(m.sellingPriceOjol);
+    setSellingPrice(getMenuPriceForPlatform(m, state.selectedPlatform));
+    setAppliedToast(null);
+  };
+
+  const handleSelectPlatformSim = (pid: OjolPlatformId) => {
+    setSelectedPlatform(pid);
+    if (activeMenu) {
+      setSellingPrice(getMenuPriceForPlatform(activeMenu, pid));
+    }
     setAppliedToast(null);
   };
 
   const handleApplyRecommended = () => {
     if (!activeMenu) return;
     const newSinglePrice = simResult.recommendedSinglePrice;
-    const extraProfit = Math.max(0, (newSinglePrice - activeMenu.sellingPriceOjol) * 0.6);
+    const currentPlatPrice = getMenuPriceForPlatform(activeMenu, state.selectedPlatform);
+    const extraProfit = Math.max(0, (newSinglePrice - currentPlatPrice) * 0.6);
     if (Platform.OS !== 'web') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     }
     applyRecommendedOjolPrice(
       activeMenu.id,
       newSinglePrice,
-      Math.round(extraProfit * (activeMenu.estimatedMonthlyOrders || 100))
+      Math.round(extraProfit * (activeMenu.estimatedMonthlyOrders || 100)),
+      state.selectedPlatform
     );
     setSellingPrice(newSinglePrice);
     setAppliedToast(
-      `Harga ${activeMenu.name} berhasil dinaikkan ke ${formatRupiah(newSinglePrice)} di Radar Margin!`
+      `Harga ${activeMenu.name} di ${platform.name} diperbarui ke ${formatRupiah(newSinglePrice)}!`
     );
     setTimeout(() => setAppliedToast(null), 4000);
   };
@@ -122,11 +136,22 @@ export default function SimulatorScreen() {
     <SafeAreaView style={styles.safeArea} edges={Platform.OS === 'web' ? [] : ['top']}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.container}>
-          <View style={styles.headingBlock}>
-            <Text style={styles.pageTitle}>Simulator Promo & Bundling Ojol</Text>
-            <Text style={styles.pageSub}>
-              Uji dulu diskon kampanye GoFood / GrabFood / ShopeeFood + subsidi silang minuman sebelum setuju.
-            </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Pressable
+              onPress={() => router.push('/')}
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 19,
+                backgroundColor: Palette.bgSurface,
+                borderWidth: 1,
+                borderColor: Palette.borderDefault,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              <MaterialCommunityIcons name="arrow-left" size={20} color={Palette.textPrimary} />
+            </Pressable>
+            <Text style={styles.pageTitle}>Simulator Ojol</Text>
           </View>
 
           {appliedToast ? (
@@ -175,7 +200,7 @@ export default function SimulatorScreen() {
                     return (
                       <Pressable
                         key={pid}
-                        onPress={() => setSelectedPlatform(pid)}
+                        onPress={() => handleSelectPlatformSim(pid)}
                         style={[styles.platformBtn, active && styles.platformBtnActive]}>
                         <Text style={[styles.platformBtnText, active && styles.platformBtnTextActive]}>
                           {p.name}
