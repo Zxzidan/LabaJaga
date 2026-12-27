@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="38%" r="68%">
+      <stop offset="0%" stop-color="#066B50"/>
+      <stop offset="55%" stop-color="#064E3B"/>
+      <stop offset="100%" stop-color="#02281E"/>
+    </radialGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="45%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <linearGradient id="suroGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5EEAD4"/>
+      <stop offset="45%" stop-color="#0D9488"/>
+      <stop offset="100%" stop-color="#0F766E"/>
+    </linearGradient>
+    <linearGradient id="boyoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6EE7B7"/>
+      <stop offset="45%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="shieldBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#EFECE3"/>
+    </linearGradient>
+    <linearGradient id="emeraldArrow" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#064E3B"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#021D16" flood-opacity="0.48"/>
+    </filter>
+  </defs>
+
+  <!-- Surabaya Deep Emerald Background -->
+  <rect width="1024" height="1024" fill="url(#bgGrad)"/>
+
+  <!-- Heritage Outer Rings (safe padding for adaptive icon masks) -->
+  <circle cx="512" cy="512" r="418" fill="none" stroke="#10B981" stroke-opacity="0.18" stroke-width="2"/>
+  <circle cx="512" cy="512" r="384" fill="none" stroke="url(#goldGrad)" stroke-width="8"/>
+  <circle cx="512" cy="512" r="356" fill="#04392B" stroke="#065F46" stroke-width="3"/>
+
+  <!-- Subtle East-Java compass diamonds on ring -->
+  <g fill="#FEF08A">
+    <polygon points="512,114 522,128 512,142 502,128"/>
+    <polygon points="512,882 522,896 512,910 502,896"/>
+    <polygon points="114,512 128,502 142,512 128,522"/>
+    <polygon points="882,512 896,502 910,512 896,522"/>
+  </g>
+
+  <!-- Subtle stylized river wave backdrop inside circle -->
+  <path d="M180 548 Q268 506 356 548 T532 548 T708 548 T844 526 L844 648 Q712 832 512 832 Q312 832 180 648 Z"
+        fill="#055340" opacity="0.52"/>
+
+  <!-- Circular Suro & Boyo Heraldic Embrace (all cleanly inside gold ring) -->
+  <g filter="url(#softShadow)">
+    <!-- SURO (Shark) — upper-left arching clockwise -->
+    <g>
+      <!-- Shark dorsal fin -->
+      <path d="M366 258 L398 186 C428 214 446 234 456 252 Z"
+            fill="#0D9488" stroke="#032C21" stroke-width="9" stroke-linejoin="round"/>
+      <!-- Shark tail fin -->
+      <path d="M254 504 L208 468 C222 508 228 532 218 564 L282 524 Z"
+            fill="#0D9488" stroke="#032C21" stroke-width="9" stroke-linejoin="round"/>
+      <!-- Shark curved muscular body -->
+      <path d="M254 506
+               C236 376 312 246 446 218
+               C548 196 654 224 708 290
+               C684 300 660 296 640 288
+               C582 266 516 266 456 290
+               C374 324 326 402 326 482
+               C326 502 312 520 280 526
+               Z"
+            fill="url(#suroGrad)" stroke="#032C21" stroke-width="9" stroke-linejoin="round"/>
+      <!-- Shark sleek belly highlight -->
+      <path d="M294 494 C286 388 348 300 452 270 C526 248 594 260 644 286 C580 272 512 276 448 304 C372 338 330 412 326 480 Z"
+            fill="#CCFBF1"/>
+      <!-- Shark pectoral fin -->
+      <path d="M402 302 C376 334 370 356 378 378 C408 364 434 342 448 310 Z"
+            fill="#0F766E" stroke="#032C21" stroke-width="8" stroke-linejoin="round"/>
+      <!-- Shark gills -->
+      <g stroke="#032C21" stroke-width="6.5" stroke-linecap="round" opacity="0.78">
+        <path d="M492 232 C482 250 480 264 484 276"/>
+        <path d="M514 234 C504 252 502 266 506 278"/>
+        <path d="M536 238 C526 256 524 270 528 280"/>
+      </g>
+      <!-- Shark bold determined eye -->
+      <circle cx="606" cy="248" r="14" fill="#F7F6F2" stroke="#032C21" stroke-width="6.5"/>
+      <circle cx="610" cy="248" r="6" fill="#032C21"/>
+      <circle cx="613" cy="244" r="2.5" fill="#FFFFFF"/>
+      <!-- Cute shark grin hint -->
+      <path d="M620 276 Q652 282 678 278" fill="none" stroke="#032C21" stroke-width="5.5" stroke-linecap="round"/>
+    </g>
+
+    <!-- BOYO (Crocodile) — lower-right arching counter-clockwise -->
+    <g>
+      <!-- Crocodile tail fin -->
+      <path d="M770 520 L816 556 C802 516 796 492 806 460 L742 500 Z"
+            fill="#059669" stroke="#032C21" stroke-width="9" stroke-linejoin="round"/>
+      <!-- Crocodile curved body -->
+      <path d="M770 518
+               C788 648 712 778 578 806
+               C476 828 370 800 316 734
+               C340 724 364 728 384 736
+               C442 758 508 758 568 734
+               C650 700 698 622 698 542
+               C698 522 712 504 744 498
+               Z"
+            fill="url(#boyoGrad)" stroke="#032C21" stroke-width="9" stroke-linejoin="round"/>
+      <!-- Crocodile ribbed pale-jade belly -->
+      <path d="M730 530 C738 636 676 724 572 754 C498 776 430 764 380 738 C444 752 512 748 576 720 C652 686 694 612 698 544 Z"
+            fill="#DCFCE7"/>
+      <!-- Crocodile dorsal scutes visibly on OUTER lower-right ridge! -->
+      <g fill="#047857" stroke="#032C21" stroke-width="7" stroke-linejoin="round">
+        <polygon points="752,616 792,630 768,660"/>
+        <polygon points="716,690 752,714 722,738"/>
+        <polygon points="658,748 686,782 648,796"/>
+        <polygon points="586,784 606,822 564,818"/>
+      </g>
+      <!-- Crocodile jaw ridge & teeth -->
+      <path d="M336 730 C372 732 414 730 452 744" fill="none" stroke="#032C21" stroke-width="6.5" stroke-linecap="round"/>
+      <polygon points="364,732 374,718 386,732" fill="#FFFFFF" stroke="#032C21" stroke-width="3.5"/>
+      <polygon points="396,734 408,720 418,736" fill="#FFFFFF" stroke="#032C21" stroke-width="3.5"/>
+      <!-- Crocodile eye bump -->
+      <circle cx="426" cy="768" r="14" fill="#F7F6F2" stroke="#032C21" stroke-width="6.5"/>
+      <circle cx="422" cy="768" r="6" fill="#032C21"/>
+      <circle cx="419" cy="764" r="2.5" fill="#FFFFFF"/>
+    </g>
+  </g>
+
+  <!-- Central Guardian Shield -->
+  <g filter="url(#softShadow)">
+    <!-- Outer Gold Shield Frame -->
+    <path d="M512 316
+             L662 372
+             L648 542
+             C638 624 588 684 512 720
+             C436 684 386 624 376 542
+             L362 372
+             Z"
+          fill="url(#goldGrad)" stroke="#032C21" stroke-width="11" stroke-linejoin="round"/>
+    <!-- Inner Warm Alabaster Shield -->
+    <path d="M512 344
+             L636 390
+             L624 538
+             C616 606 574 656 512 688
+             C450 656 408 606 400 538
+             L388 390
+             Z"
+          fill="url(#shieldBg)"/>
+    <!-- Subtle right-half emerald paper tint -->
+    <path d="M512 344
+             L636 390
+             L624 538
+             C616 606 574 656 512 688
+             Z"
+          fill="#E6F7F0"/>
+    <!-- Hairline shield frame -->
+    <path d="M512 356
+             L624 398
+             L613 536
+             C606 598 568 644 512 674
+             C456 644 418 598 411 536
+             L400 398
+             Z"
+          fill="none" stroke="#064E3B" stroke-width="4" stroke-opacity="0.22"/>
+
+    <!-- Rising Profit Chart -->
+    <rect x="434" y="542" width="38" height="72" rx="10" fill="#10B981"/>
+    <rect x="492" y="502" width="38" height="112" rx="10" fill="#059669"/>
+    <rect x="550" y="454" width="38" height="160" rx="10" fill="#064E3B"/>
+    <path d="M424 520 L492 464 L526 488 L590 416"
+          fill="none" stroke="url(#emeraldArrow)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+    <polygon points="550,410 604,398 596,454" fill="#064E3B"/>
+
+    <!-- Gold Coin Spark at Shield Top -->
+    <circle cx="512" cy="404" r="24" fill="url(#goldGrad)" stroke="#064E3B" stroke-width="5"/>
+    <path d="M512 389 L516 400 L527 404 L516 408 L512 419 L508 408 L497 404 L508 400 Z" fill="#FFFFFF"/>
+  </g>
+</svg>
