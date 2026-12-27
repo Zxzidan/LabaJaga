@@ -1,18 +1,35 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { DefaultTheme, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
+import { Palette } from '@/constants/theme';
+import { LabaJagaProvider } from '@/store/LabaJagaContext';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+const LabaJagaNavTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    primary: Palette.brandPrimary,
+    background: Palette.bgCanvas,
+    card: Palette.bgSurface,
+    text: Palette.textPrimary,
+    border: Palette.borderDefault,
+    notification: Palette.dangerText,
+  },
+};
+
+export default function RootLayout() {
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <LabaJagaProvider>
+      <ThemeProvider value={LabaJagaNavTheme}>
+        <StatusBar style="dark" />
+        <AnimatedSplashOverlay />
+        <AppTabs />
+      </ThemeProvider>
+    </LabaJagaProvider>
   );
 }
