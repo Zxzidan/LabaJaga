@@ -42,7 +42,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Izinkan LabaJaga mengakses mikrofon untuk mencatat kulakan dengan suara Suroboyoan.",
+          "microphonePermission": "Izinkan LabaJaga mengakses mikrofon untuk mencatat kulakan dengan suara Bahasa Indonesia.",
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
         }
