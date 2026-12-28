@@ -1,10 +1,19 @@
 import type MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ComponentProps } from 'react';
+import type { ImageProps } from 'expo-image';
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 export interface SurabayaNewsItem {
   id: string;
+  handle: string;
+  avatarBg: string;
+  avatarInitials: string;
+  shortTitle: string;
+  likesCount: number;
+  likesLabel: string;
+  viewsLabel: string;
+  image: ImageProps['source'];
   tag: string;
   area: string;
   publishedLabel: string;
@@ -20,6 +29,14 @@ export interface SurabayaNewsItem {
 export const SURABAYA_NEWS: SurabayaNewsItem[] = [
   {
     id: 'gubeng-penyetan',
+    handle: '@cakhendra_gubeng',
+    avatarBg: '#064E3B',
+    avatarInitials: 'CH',
+    shortTitle: 'Cabai Naik, Laba Tetap Aman!',
+    likesCount: 1200,
+    likesLabel: '1.2k',
+    viewsLabel: '8k',
+    image: require('@/assets/images/story-gubeng.png'),
     tag: 'Kisah UMKM',
     area: 'Gubeng',
     publishedLabel: '2 jam lalu',
@@ -37,6 +54,14 @@ export const SURABAYA_NEWS: SurabayaNewsItem[] = [
   },
   {
     id: 'rungkut-swk',
+    handle: '@swk_rungkut',
+    avatarBg: '#B45309',
+    avatarInitials: 'SR',
+    shortTitle: 'Hemat Kulakan 16% di Keputran',
+    likesCount: 950,
+    likesLabel: '950',
+    viewsLabel: '5.4k',
+    image: require('@/assets/images/story-rungkut.png'),
     tag: 'Kulakan',
     area: 'Rungkut',
     publishedLabel: '5 jam lalu',
@@ -54,6 +79,14 @@ export const SURABAYA_NEWS: SurabayaNewsItem[] = [
   },
   {
     id: 'ampel-bebek',
+    handle: '@bebek_ampel',
+    avatarBg: '#047857',
+    avatarInitials: 'BA',
+    shortTitle: 'Lolos Boncos Promo Ojol 25%',
+    likesCount: 1400,
+    likesLabel: '1.4k',
+    viewsLabel: '9.2k',
+    image: require('@/assets/images/story-ampel.png'),
     tag: 'Tips Ojol',
     area: 'Ampel',
     publishedLabel: '1 hari lalu',
@@ -71,6 +104,14 @@ export const SURABAYA_NEWS: SurabayaNewsItem[] = [
   },
   {
     id: 'wonokromo-resep',
+    handle: '@warung_wonokromo',
+    avatarBg: '#166534',
+    avatarInitials: 'WW',
+    shortTitle: 'Hitung HPP Cuma 1 Menit!',
+    likesCount: 780,
+    likesLabel: '780',
+    viewsLabel: '4.1k',
+    image: require('@/assets/images/story-wonokromo.png'),
     tag: 'Komunitas',
     area: 'Wonokromo',
     publishedLabel: '2 hari lalu',
