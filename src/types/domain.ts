@@ -320,3 +320,13 @@ export interface IngestSummary {
   affectedMenuNames: string[];
   newlyBoncosMenus: string[];
 }
+
+export type TextSizeOption = 'Kecil' | 'Sedang' | 'Besar';
+
+export interface MerchantPreferences {
+  boncosAlert: boolean;
+  pasarDigest: boolean;
+  compactMode: boolean;
+  textSize: TextSizeOption;
+  pinLock: boolean;
+}
