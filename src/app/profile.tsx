@@ -24,14 +24,38 @@ import {
   SUPPORT_TOPICS,
   type SupportTopicItem,
 } from '@/data/profileSupport';
+import { firebaseProjectId } from '@/services/firebase';
 import { useLabaJaga } from '@/store/LabaJagaContext';
-import { OJOL_PLATFORMS, type TextSizeOption } from '@/types/domain';
+import { type CloudSyncStatus, OJOL_PLATFORMS, type TextSizeOption } from '@/types/domain';
 import { formatPercent, formatRupiah } from '@/utils/format';
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 type ProfileView = 'main' | 'settings' | 'edit' | 'help';
 
 const TEXT_SIZE_CYCLE: TextSizeOption[] = ['Kecil', 'Sedang', 'Besar'];
+
+const CLOUD_STATUS_LABELS: Record<CloudSyncStatus, string> = {
+  disabled: 'Lokal',
+  connecting: 'Menghubungkan',
+  synced: 'Tersinkronisasi',
+  syncing: 'Menyinkronkan',
+  offline: 'Offline',
+  error: 'Error',
+};
+
+function formatSyncTime(iso: string | null): string {
+  if (!iso) return 'Belum pernah';
+  try {
+    const d = new Date(iso);
+    return d.toLocaleTimeString('id-ID', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+  } catch {
+    return iso;
+  }
+}
 
 const HEADER_TITLES: Record<ProfileView, string> = {
   main: 'Profile',
@@ -41,8 +65,18 @@ const HEADER_TITLES: Record<ProfileView, string> = {
 };
 
 export default function ProfileScreen() {
-  const { state, menuReports, zoneCounts, updateMerchantSettings, resetDemoData } =
-    useLabaJaga();
+  const {
+    state,
+    cloudSync,
+    menuReports,
+    zoneCounts,
+    updateMerchantSettings,
+    resetDemoData,
+    signInWithEmail,
+    registerWithEmail,
+    signOutCloudAccount,
+    forceSyncNow,
+  } = useLabaJaga();
 
   const [view, setView] = useState<ProfileView>('main');
   const [toast, setToast] = useState<string | null>(null);
@@ -70,6 +104,79 @@ export default function ProfileScreen() {
   const [reportMode, setReportMode] = useState<'bug' | 'support'>('support');
   const [selectedTopic, setSelectedTopic] = useState<SupportTopicItem | null>(null);
   const [selectedLegal, setSelectedLegal] = useState<LegalDocItem | null>(null);
+  const [showCloudModal, setShowCloudModal] = useState(false);
+  const [authMode, setAuthMode] = useState<'register' | 'login'>('register');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [syncBusy, setSyncBusy] = useState(false);
+
+  const cloudRowStatusText = useMemo(() => {
+    if (!cloudSync.configured) return 'Lokal';
+    if (cloudSync.status === 'synced') {
+      return cloudSync.isAnonymous ? 'Mode Tamu' : 'Tersinkronisasi';
+    }
+    return CLOUD_STATUS_LABELS[cloudSync.status];
+  }, [cloudSync.configured, cloudSync.status, cloudSync.isAnonymous]);
+
+  const openCloudModal = () => {
+    setAuthError(null);
+    setAuthEmail(
+      cloudSync.email ?? (state.merchantEmail !== 'cakhendra@labajaga.id' ? state.merchantEmail : '')
+    );
+    setAuthPassword('');
+    setShowCloudModal(true);
+  };
+
+  const handleCloudAuthSubmit = async () => {
+    setAuthError(null);
+    if (!authEmail.trim() || !authPassword) {
+      setAuthError('Email dan kata sandi wajib diisi.');
+      return;
+    }
+    if (authMode === 'register' && authPassword.length < 6) {
+      setAuthError('Kata sandi minimal 6 karakter.');
+      return;
+    }
+    setAuthBusy(true);
+    const result =
+      authMode === 'register'
+        ? await registerWithEmail(authEmail, authPassword)
+        : await signInWithEmail(authEmail, authPassword);
+    setAuthBusy(false);
+
+    if (!result.ok) {
+      setAuthError(result.error ?? 'Gagal memproses akun.');
+      return;
+    }
+
+    setAuthPassword('');
+    triggerHaptic();
+    showToast(
+      authMode === 'register'
+        ? 'Akun berhasil dihubungkan ke cloud!'
+        : 'Berhasil masuk akun cloud!'
+    );
+  };
+
+  const handleCloudSignOut = async () => {
+    setAuthBusy(true);
+    await signOutCloudAccount();
+    setAuthBusy(false);
+    setAuthPassword('');
+    setAuthError(null);
+    triggerHaptic();
+    showToast('Keluar dari akun email (kembali ke Mode Tamu)');
+  };
+
+  const handleCloudForceSync = async () => {
+    setSyncBusy(true);
+    await forceSyncNow();
+    setSyncBusy(false);
+    triggerHaptic();
+    showToast('Sinkronisasi Firestore selesai');
+  };
 
   const alertMenus = useMemo(
     () =>
@@ -286,7 +393,7 @@ export default function ProfileScreen() {
                 </Pressable>
               </View>
 
-              {/* Card Group 1: Activity, Catalog, Payments */}
+              {/* Card Group 1: Activity, Catalog, Payments, Cloud */}
               <View style={styles.menuCard}>
                 <MenuRow
                   icon="clock-outline"
@@ -297,6 +404,12 @@ export default function ProfileScreen() {
                   icon="bookmark-outline"
                   label="Menu & Katalog Warung"
                   onPress={() => router.push('/produk')}
+                />
+                <MenuRow
+                  icon="cloud-check-outline"
+                  label="Database Cloud & Akun"
+                  valueText={cloudRowStatusText}
+                  onPress={openCloudModal}
                 />
                 <MenuRow
                   icon="credit-card-outline"
@@ -343,6 +456,12 @@ export default function ProfileScreen() {
                     icon="clock-outline"
                     label="Edit Profil Warung"
                     onPress={openEditView}
+                  />
+                  <MenuRow
+                    icon="cloud-check-outline"
+                    label="Database Cloud & Akun"
+                    valueText={cloudRowStatusText}
+                    onPress={openCloudModal}
                   />
                   <MenuRow
                     icon="calculator-variant-outline"
@@ -932,6 +1051,221 @@ export default function ProfileScreen() {
               </>
             ) : null}
           </View>
+        </View>
+      </Modal>
+
+      {/* Modal: Database Cloud Firebase & Akun */}
+      <Modal
+        visible={showCloudModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowCloudModal(false)}>
+        <View style={styles.modalBackdrop}>
+          <ScrollView
+            style={styles.modalScrollOuter}
+            contentContainerStyle={styles.modalScrollOuterContent}
+            keyboardShouldPersistTaps="handled">
+            <View style={styles.modalCard}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Database Cloud & Akun</Text>
+                <Pressable onPress={() => setShowCloudModal(false)} hitSlop={8}>
+                  <MaterialCommunityIcons name="close" size={22} color={Palette.textPrimary} />
+                </Pressable>
+              </View>
+
+              <View style={styles.cloudInfoCard}>
+                <View style={styles.cloudInfoTop}>
+                  <View style={styles.cloudInfoTitleWrap}>
+                    <MaterialCommunityIcons
+                      name={
+                        cloudSync.status === 'synced'
+                          ? 'cloud-check'
+                          : cloudSync.status === 'error'
+                            ? 'cloud-alert'
+                            : 'cloud-outline'
+                      }
+                      size={20}
+                      color={
+                        cloudSync.status === 'error'
+                          ? Palette.dangerText
+                          : Palette.brandPrimary
+                      }
+                    />
+                    <Text style={styles.cloudInfoTitle}>
+                      {CLOUD_STATUS_LABELS[cloudSync.status]}
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.cloudPill,
+                      cloudSync.status === 'synced' && styles.cloudPillSafe,
+                      cloudSync.status === 'error' && styles.cloudPillDanger,
+                    ]}>
+                    <Text
+                      style={[
+                        styles.cloudPillText,
+                        cloudSync.status === 'synced' && styles.cloudPillTextSafe,
+                        cloudSync.status === 'error' && styles.cloudPillTextDanger,
+                      ]}>
+                      {cloudSync.isAnonymous ? 'Mode Tamu' : 'Akun Email'}
+                    </Text>
+                  </View>
+                </View>
+
+                <Text style={styles.cloudMetaLine}>
+                  Project Firebase:{' '}
+                  <Text style={styles.cloudMetaStrong}>
+                    {firebaseProjectId ?? 'Belum diatur'}
+                  </Text>
+                </Text>
+                <Text style={styles.cloudMetaLine}>
+                  Akun Aktif:{' '}
+                  <Text style={styles.cloudMetaStrong}>
+                    {cloudSync.email ?? (cloudSync.uid ? 'Tamu (Anonim)' : 'Belum terhubung')}
+                  </Text>
+                </Text>
+                <Text style={styles.cloudMetaLine}>
+                  Sinkron Terakhir:{' '}
+                  <Text style={styles.cloudMetaStrong}>
+                    {formatSyncTime(cloudSync.lastSyncedAt)}
+                  </Text>
+                </Text>
+
+                {cloudSync.errorMessage ? (
+                  <View style={styles.cloudErrorBox}>
+                    <Text style={styles.cloudErrorText}>{cloudSync.errorMessage}</Text>
+                  </View>
+                ) : null}
+
+                <Pressable
+                  onPress={handleCloudForceSync}
+                  disabled={syncBusy || cloudSync.status === 'syncing' || !cloudSync.configured}
+                  style={({ pressed }) => [styles.syncNowBtn, pressed && styles.pressed]}>
+                  <MaterialCommunityIcons name="sync" size={18} color={Palette.brandPrimary} />
+                  <Text style={styles.syncNowBtnText}>
+                    {syncBusy || cloudSync.status === 'syncing'
+                      ? 'Menyinkronkan...'
+                      : 'Sinkronkan Sekarang'}
+                  </Text>
+                </Pressable>
+              </View>
+
+              {cloudSync.isAnonymous ? (
+                <View style={styles.authBlock}>
+                  <Text style={styles.modalParagraph}>
+                    Hubungkan email & kata sandi untuk mengamankan data warung dan sinkronisasi
+                    antar perangkat HP.
+                  </Text>
+
+                  <View style={styles.segmentedRow}>
+                    <Pressable
+                      onPress={() => {
+                        setAuthMode('register');
+                        setAuthError(null);
+                      }}
+                      style={[
+                        styles.segmentedBtn,
+                        authMode === 'register' && styles.segmentedBtnActive,
+                      ]}>
+                      <Text
+                        style={[
+                          styles.segmentedBtnText,
+                          authMode === 'register' && styles.segmentedBtnTextActive,
+                        ]}>
+                        Daftar & Hubungkan
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        setAuthMode('login');
+                        setAuthError(null);
+                      }}
+                      style={[
+                        styles.segmentedBtn,
+                        authMode === 'login' && styles.segmentedBtnActive,
+                      ]}>
+                      <Text
+                        style={[
+                          styles.segmentedBtnText,
+                          authMode === 'login' && styles.segmentedBtnTextActive,
+                        ]}>
+                        Masuk Akun
+                      </Text>
+                    </Pressable>
+                  </View>
+
+                  <View style={styles.fieldWrap}>
+                    <Text style={styles.fieldLabel}>Email</Text>
+                    <View style={styles.inputCard}>
+                      <TextInput
+                        value={authEmail}
+                        onChangeText={setAuthEmail}
+                        style={styles.inputField}
+                        placeholder="nama@warung.id"
+                        placeholderTextColor={Palette.textMuted}
+                        keyboardType="email-address"
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                      />
+                      <MaterialCommunityIcons name="email-outline" size={18} color={Palette.textPrimary} />
+                    </View>
+                  </View>
+
+                  <View style={styles.fieldWrap}>
+                    <Text style={styles.fieldLabel}>Kata Sandi</Text>
+                    <View style={styles.inputCard}>
+                      <TextInput
+                        value={authPassword}
+                        onChangeText={setAuthPassword}
+                        style={styles.inputField}
+                        placeholder="Minimal 6 karakter"
+                        placeholderTextColor={Palette.textMuted}
+                        secureTextEntry
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                      />
+                      <MaterialCommunityIcons name="lock-outline" size={18} color={Palette.textPrimary} />
+                    </View>
+                  </View>
+
+                  {authError ? (
+                    <View style={styles.cloudErrorBox}>
+                      <Text style={styles.cloudErrorText}>{authError}</Text>
+                    </View>
+                  ) : null}
+
+                  <Pressable
+                    onPress={handleCloudAuthSubmit}
+                    disabled={authBusy}
+                    style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}>
+                    <Text style={styles.primaryBtnText}>
+                      {authBusy
+                        ? 'Memproses...'
+                        : authMode === 'register'
+                          ? 'Daftar & Hubungkan Akun'
+                          : 'Masuk Akun Cloud'}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <View style={styles.authBlock}>
+                  <Text style={styles.modalParagraph}>
+                    Data warung Anda sudah terhubung ke akun{' '}
+                    <Text style={styles.cloudMetaStrong}>{cloudSync.email}</Text>. Masuk dengan
+                    email yang sama di HP lain untuk langsung menyinkronkan menu, resep, & kasir.
+                  </Text>
+                  <Pressable
+                    onPress={handleCloudSignOut}
+                    disabled={authBusy}
+                    style={({ pressed }) => [styles.dangerModalBtn, pressed && styles.pressed]}>
+                    <Text style={styles.dangerModalBtnText}>
+                      {authBusy ? 'Memproses...' : 'Keluar Akun Email'}
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+            </View>
+          </ScrollView>
         </View>
       </Modal>
 
@@ -1675,5 +2009,135 @@ const styles = StyleSheet.create({
     color: Palette.white,
   },
   flexOne: { flex: 1 },
+  modalScrollOuter: {
+    width: '100%',
+    maxWidth: 460,
+    maxHeight: '90%',
+  },
+  modalScrollOuterContent: {
+    justifyContent: 'center',
+    flexGrow: 1,
+  },
+  cloudInfoCard: {
+    backgroundColor: Palette.bgSubtle,
+    borderWidth: 1,
+    borderColor: Palette.borderDefault,
+    borderRadius: 16,
+    padding: 14,
+    gap: 6,
+  },
+  cloudInfoTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginBottom: 4,
+  },
+  cloudInfoTitleWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  cloudInfoTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: Palette.textPrimary,
+  },
+  cloudPill: {
+    backgroundColor: Palette.brandTint,
+    borderWidth: 1,
+    borderColor: Palette.brandBorder,
+    borderRadius: Radii.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  cloudPillSafe: {
+    backgroundColor: Palette.safeBg,
+    borderColor: Palette.safeBorder,
+  },
+  cloudPillDanger: {
+    backgroundColor: Palette.dangerCard,
+    borderColor: Palette.dangerBorder,
+  },
+  cloudPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: Palette.brandPrimary,
+  },
+  cloudPillTextSafe: {
+    color: Palette.safeText,
+  },
+  cloudPillTextDanger: {
+    color: Palette.dangerText,
+  },
+  cloudMetaLine: {
+    fontSize: 12,
+    color: Palette.textSecondary,
+    lineHeight: 18,
+  },
+  cloudMetaStrong: {
+    color: Palette.textPrimary,
+    fontWeight: '700',
+  },
+  cloudErrorBox: {
+    backgroundColor: Palette.dangerCard,
+    borderWidth: 1,
+    borderColor: Palette.dangerBorder,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginTop: 2,
+  },
+  cloudErrorText: {
+    fontSize: 12,
+    color: Palette.dangerText,
+    lineHeight: 17,
+  },
+  syncNowBtn: {
+    marginTop: 6,
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: Palette.bgSurface,
+    borderWidth: 1,
+    borderColor: Palette.brandBorder,
+    borderRadius: 12,
+  },
+  syncNowBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Palette.brandPrimary,
+  },
+  authBlock: {
+    gap: 12,
+  },
+  segmentedRow: {
+    flexDirection: 'row',
+    backgroundColor: '#EFEFED',
+    borderRadius: 14,
+    padding: 4,
+    gap: 4,
+  },
+  segmentedBtn: {
+    flex: 1,
+    minHeight: 38,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  segmentedBtnActive: {
+    backgroundColor: Palette.bgSurface,
+  },
+  segmentedBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Palette.textSecondary,
+  },
+  segmentedBtnTextActive: {
+    color: Palette.brandPrimary,
+  },
   pressed: { opacity: 0.84 },
 });

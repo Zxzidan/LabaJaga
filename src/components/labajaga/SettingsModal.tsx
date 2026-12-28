@@ -11,7 +11,18 @@ import {
 } from 'react-native';
 
 import { Fonts, Palette, Radii } from '@/constants/theme';
+import { firebaseProjectId } from '@/services/firebase';
 import { useLabaJaga } from '@/store/LabaJagaContext';
+import type { CloudSyncStatus } from '@/types/domain';
+
+const SYNC_STATUS_LABEL: Record<CloudSyncStatus, string> = {
+  disabled: 'Lokal Saja',
+  connecting: 'Menghubungkan...',
+  synced: 'Tersinkronisasi',
+  syncing: 'Menyinkronkan...',
+  offline: 'Mode Offline',
+  error: 'Perlu Dicek',
+};
 
 interface SettingsModalProps {
   visible: boolean;
@@ -37,11 +48,19 @@ export function SettingsModal({ visible, onClose }: SettingsModalProps) {
 }
 
 function SettingsForm({ onClose }: { onClose: () => void }) {
-  const { state, updateMerchantSettings, resetDemoData } = useLabaJaga();
+  const { state, cloudSync, updateMerchantSettings, resetDemoData, forceSyncNow } = useLabaJaga();
   const [name, setName] = useState(state.merchantName);
   const [area, setArea] = useState(state.merchantArea);
   const [apiUrl, setApiUrl] = useState(state.optionalApiUrl);
   const [savedNotice, setSavedNotice] = useState('');
+  const [syncingNow, setSyncingNow] = useState(false);
+
+  const handleForceSync = async () => {
+    setSyncingNow(true);
+    await forceSyncNow();
+    setSyncingNow(false);
+    setSavedNotice('Permintaan sinkronisasi Firestore selesai.');
+  };
 
   const handleSave = () => {
     updateMerchantSettings({
@@ -95,9 +114,63 @@ function SettingsForm({ onClose }: { onClose: () => void }) {
           placeholderTextColor={Palette.textMuted}
         />
         <Text style={styles.helper}>
-          Kosongkan untuk berjalan 100% offline dengan AI parser Bahasa Indonesia & database lokal
-          di perangkat Anda (biaya API Rp0).
+          Kosongkan untuk memakai parser Bahasa Indonesia bawaan. Data warung disimpan offline-first
+          di perangkat dan disinkronkan otomatis ke Firebase Cloud Firestore saat terhubung.
         </Text>
+      </View>
+
+      <View style={styles.cloudCard}>
+        <View style={styles.cloudCardHeader}>
+          <View style={styles.cloudTitleRow}>
+            <MaterialCommunityIcons
+              name={cloudSync.status === 'synced' ? 'cloud-check-outline' : 'cloud-outline'}
+              size={18}
+              color={
+                cloudSync.status === 'error'
+                  ? Palette.dangerText
+                  : cloudSync.status === 'synced'
+                    ? Palette.safeText
+                    : Palette.brandPrimary
+              }
+            />
+            <Text style={styles.cloudTitle}>Firebase Cloud Firestore</Text>
+          </View>
+          <View
+            style={[
+              styles.cloudBadge,
+              cloudSync.status === 'synced' && styles.cloudBadgeSafe,
+              cloudSync.status === 'error' && styles.cloudBadgeDanger,
+            ]}>
+            <Text
+              style={[
+                styles.cloudBadgeText,
+                cloudSync.status === 'synced' && styles.cloudBadgeTextSafe,
+                cloudSync.status === 'error' && styles.cloudBadgeTextDanger,
+              ]}>
+              {SYNC_STATUS_LABEL[cloudSync.status]}
+            </Text>
+          </View>
+        </View>
+        <Text style={styles.cloudMeta}>
+          Project: {firebaseProjectId ?? 'Belum diatur'} • Akun:{' '}
+          {cloudSync.email ?? (cloudSync.uid ? 'Mode Tamu (Anonim)' : 'Belum masuk')}
+        </Text>
+        {cloudSync.errorMessage ? (
+          <Text style={styles.cloudError}>{cloudSync.errorMessage}</Text>
+        ) : null}
+        {cloudSync.configured ? (
+          <Pressable
+            onPress={handleForceSync}
+            disabled={syncingNow || cloudSync.status === 'syncing'}
+            style={({ pressed }) => [styles.syncBtn, pressed && styles.pressed]}>
+            <MaterialCommunityIcons name="sync" size={16} color={Palette.brandPrimary} />
+            <Text style={styles.syncBtnText}>
+              {syncingNow || cloudSync.status === 'syncing'
+                ? 'Menyinkronkan...'
+                : 'Sinkronkan Sekarang'}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
 
       {savedNotice ? (
@@ -236,6 +309,84 @@ const styles = StyleSheet.create({
     color: Palette.dangerText,
     fontSize: 13,
     fontWeight: '700',
+  },
+  cloudCard: {
+    backgroundColor: Palette.bgSubtle,
+    borderWidth: 1,
+    borderColor: Palette.borderDefault,
+    borderRadius: Radii.control,
+    padding: 12,
+    gap: 8,
+  },
+  cloudCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  cloudTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
+  cloudTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Palette.textPrimary,
+  },
+  cloudBadge: {
+    backgroundColor: Palette.brandTint,
+    borderWidth: 1,
+    borderColor: Palette.brandBorder,
+    borderRadius: Radii.pill,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  cloudBadgeSafe: {
+    backgroundColor: Palette.safeBg,
+    borderColor: Palette.safeBorder,
+  },
+  cloudBadgeDanger: {
+    backgroundColor: Palette.dangerCard,
+    borderColor: Palette.dangerBorder,
+  },
+  cloudBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: Palette.brandPrimary,
+  },
+  cloudBadgeTextSafe: {
+    color: Palette.safeText,
+  },
+  cloudBadgeTextDanger: {
+    color: Palette.dangerText,
+  },
+  cloudMeta: {
+    fontSize: 11,
+    color: Palette.textSecondary,
+    lineHeight: 16,
+  },
+  cloudError: {
+    fontSize: 11,
+    color: Palette.dangerText,
+    lineHeight: 15,
+  },
+  syncBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 38,
+    backgroundColor: Palette.bgSurface,
+    borderWidth: 1,
+    borderColor: Palette.brandBorder,
+    borderRadius: Radii.control,
+  },
+  syncBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Palette.brandPrimary,
   },
   pressed: {
     opacity: 0.85,
