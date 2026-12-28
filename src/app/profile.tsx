@@ -71,18 +71,32 @@ export default function ProfileScreen() {
           {/* Mini Stats */}
           <View style={styles.statsRow}>
             <View style={styles.statCard}>
-              <Text style={styles.statValue}>{state.menus.length}</Text>
-              <Text style={styles.statLabel}>Menu</Text>
+              <Text style={styles.statValue} numberOfLines={1}>
+                {state.menus.length}
+              </Text>
+              <Text style={styles.statLabel} numberOfLines={1}>
+                Menu
+              </Text>
             </View>
             <View style={styles.statCard}>
-              <Text style={styles.statValue}>{state.ingredients.length}</Text>
-              <Text style={styles.statLabel}>Bahan</Text>
+              <Text style={styles.statValue} numberOfLines={1}>
+                {state.ingredients.length}
+              </Text>
+              <Text style={styles.statLabel} numberOfLines={1}>
+                Bahan
+              </Text>
             </View>
-            <View style={[styles.statCard, { flex: 1.5 }]}>
-              <Text style={[styles.statValue, { color: Palette.brandPrimary }]}>
+            <View style={[styles.statCard, styles.statCardWide]}>
+              <Text
+                style={[styles.statValue, styles.statValueMoney]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}>
                 {formatRupiah(state.savedMonthlyMarginRp)}
               </Text>
-              <Text style={styles.statLabel}>Diselamatkan</Text>
+              <Text style={styles.statLabel} numberOfLines={1}>
+                Diselamatkan
+              </Text>
             </View>
           </View>
 
@@ -194,7 +208,11 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 10,
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 2,
+  },
+  statCardWide: {
+    flex: 2.1,
   },
   statValue: {
     fontSize: 18,
@@ -202,6 +220,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Palette.textPrimary,
     fontVariant: ['tabular-nums'],
+  },
+  statValueMoney: {
+    fontSize: 16,
+    letterSpacing: -0.4,
+    color: Palette.brandPrimary,
+    textAlign: 'center',
   },
   statLabel: { fontSize: 11, fontWeight: '600', color: Palette.textSecondary },
   card: {
