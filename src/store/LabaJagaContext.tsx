@@ -26,6 +26,7 @@ import {
   type MarketRadarRow,
   type Menu,
   type MenuMarginReport,
+  type MerchantPreferences,
   OJOL_PLATFORMS,
   type OjolPlatformId,
   type ParsedPasarItem,
@@ -84,7 +85,12 @@ interface LabaJagaContextValue {
   updateMerchantSettings: (patch: {
     merchantName?: string;
     merchantArea?: string;
+    merchantBio?: string;
+    merchantPhone?: string;
+    merchantEmail?: string;
+    merchantPhotoUri?: string;
     optionalApiUrl?: string;
+    preferences?: Partial<MerchantPreferences>;
   }) => void;
   resetDemoData: () => Promise<void>;
 }
@@ -117,6 +123,14 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
           setState((prev) => ({
             ...prev,
             ...parsed,
+            merchantBio: parsed.merchantBio ?? prev.merchantBio,
+            merchantPhone: parsed.merchantPhone ?? prev.merchantPhone,
+            merchantEmail: parsed.merchantEmail ?? prev.merchantEmail,
+            merchantPhotoUri: parsed.merchantPhotoUri ?? prev.merchantPhotoUri,
+            preferences: {
+              ...prev.preferences,
+              ...(parsed.preferences ?? {}),
+            },
             menus: migratedMenus,
             posTransactions: Array.isArray(parsed.posTransactions)
               ? parsed.posTransactions
@@ -724,12 +738,28 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
   );
 
   const updateMerchantSettings = useCallback(
-    (patch: { merchantName?: string; merchantArea?: string; optionalApiUrl?: string }) => {
+    (patch: {
+      merchantName?: string;
+      merchantArea?: string;
+      merchantBio?: string;
+      merchantPhone?: string;
+      merchantEmail?: string;
+      merchantPhotoUri?: string;
+      optionalApiUrl?: string;
+      preferences?: Partial<MerchantPreferences>;
+    }) => {
       setState((prev) => ({
         ...prev,
         merchantName: patch.merchantName ?? prev.merchantName,
         merchantArea: patch.merchantArea ?? prev.merchantArea,
+        merchantBio: patch.merchantBio ?? prev.merchantBio,
+        merchantPhone: patch.merchantPhone ?? prev.merchantPhone,
+        merchantEmail: patch.merchantEmail ?? prev.merchantEmail,
+        merchantPhotoUri: patch.merchantPhotoUri ?? prev.merchantPhotoUri,
         optionalApiUrl: patch.optionalApiUrl ?? prev.optionalApiUrl,
+        preferences: patch.preferences
+          ? { ...prev.preferences, ...patch.preferences }
+          : prev.preferences,
       }));
     },
     []
