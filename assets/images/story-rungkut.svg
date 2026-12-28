@@ -1,0 +1,206 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 800" width="540" height="800">
+  <defs>
+    <linearGradient id="dawnSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#065F46"/>
+      <stop offset="30%" stop-color="#D97706"/>
+      <stop offset="56%" stop-color="#FCD34D"/>
+      <stop offset="100%" stop-color="#FEF3C7"/>
+    </linearGradient>
+    <linearGradient id="marketFloor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#78350F"/>
+      <stop offset="100%" stop-color="#292524"/>
+    </linearGradient>
+    <linearGradient id="basket" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#78350F"/>
+    </linearGradient>
+    <linearGradient id="skin1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E7AC7E"/>
+      <stop offset="100%" stop-color="#C8824D"/>
+    </linearGradient>
+    <linearGradient id="skin2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#DF9E6C"/>
+      <stop offset="100%" stop-color="#B9733F"/>
+    </linearGradient>
+    <linearGradient id="hijabAmber" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <linearGradient id="chiliRed" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EF4444"/>
+      <stop offset="100%" stop-color="#991B1B"/>
+    </linearGradient>
+    <linearGradient id="topScrim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#042F2E" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#042F2E" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="botScrim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1C1917" stop-opacity="0"/>
+      <stop offset="44%" stop-color="#1C1917" stop-opacity="0.56"/>
+      <stop offset="100%" stop-color="#0C0A09" stop-opacity="0.9"/>
+    </linearGradient>
+    <radialGradient id="morningSun" cx="50%" cy="32%" r="45%">
+      <stop offset="0%" stop-color="#FFFBEB" stop-opacity="0.9"/>
+      <stop offset="55%" stop-color="#FDE68A" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Dawn Sky -->
+  <rect width="540" height="800" fill="url(#dawnSky)"/>
+  <circle cx="270" cy="245" r="220" fill="url(#morningSun)"/>
+
+  <!-- Traditional Market Arched Steel/Timber Roof -->
+  <path d="M-20 175 Q270 25 560 175 L560 0 L-20 0 Z" fill="#064E3B"/>
+  <path d="M-20 185 Q270 42 560 185" fill="none" stroke="#F59E0B" stroke-width="5"/>
+  <!-- Rafters -->
+  <g stroke="#065F46" stroke-width="6" opacity="0.7">
+    <line x1="270" y1="45" x2="90" y2="150"/>
+    <line x1="270" y1="45" x2="200" y2="132"/>
+    <line x1="270" y1="45" x2="340" y2="132"/>
+    <line x1="270" y1="45" x2="450" y2="150"/>
+  </g>
+  <!-- Pillars -->
+  <rect x="20" y="135" width="24" height="360" fill="#064E3B" opacity="0.9"/>
+  <rect x="496" y="135" width="24" height="360" fill="#064E3B" opacity="0.9"/>
+
+  <!-- String of warm morning market bulbs -->
+  <path d="M35 162 Q270 228 505 162" fill="none" stroke="#1C1917" stroke-width="2.5"/>
+  <g>
+    <circle cx="110" cy="182" r="8" fill="#FEF08A"/>
+    <circle cx="110" cy="182" r="18" fill="#FCD34D" opacity="0.28"/>
+    <circle cx="190" cy="195" r="8" fill="#FEF08A"/>
+    <circle cx="190" cy="195" r="18" fill="#FCD34D" opacity="0.28"/>
+    <circle cx="270" cy="199" r="9" fill="#FEF08A"/>
+    <circle cx="270" cy="199" r="22" fill="#FCD34D" opacity="0.3"/>
+    <circle cx="350" cy="195" r="8" fill="#FEF08A"/>
+    <circle cx="350" cy="195" r="18" fill="#FCD34D" opacity="0.28"/>
+    <circle cx="430" cy="182" r="8" fill="#FEF08A"/>
+    <circle cx="430" cy="182" r="18" fill="#FCD34D" opacity="0.28"/>
+  </g>
+
+  <!-- Soft distant stalls silhouette -->
+  <rect x="44" y="290" width="452" height="160" fill="#92400E" opacity="0.16" rx="12"/>
+  <path d="M44 295 L180 265 L195 295 Z" fill="#065F46" opacity="0.32"/>
+  <path d="M335 295 L496 265 L496 295 Z" fill="#B45309" opacity="0.32"/>
+
+  <!-- Top scrim -->
+  <rect x="0" y="0" width="540" height="96" fill="url(#topScrim)"/>
+
+  <!-- Friendly Market Traders (Left: Bu Trader in Amber Hijab, Right: Pak Trader in Bamboo Cap) -->
+  <!-- Right Trader -->
+  <g transform="translate(362, 318)">
+    <!-- Emerald shirt -->
+    <path d="M-76 140 Q-72 60 -36 46 L36 46 Q72 60 76 140 Z" fill="#065F46"/>
+    <!-- Towel over shoulder -->
+    <path d="M22 44 L44 50 L48 112 L24 106 Z" fill="#FEF3C7"/>
+    <!-- Neck & Head -->
+    <rect x="-15" y="18" width="30" height="32" rx="12" fill="#B9733F"/>
+    <ellipse cx="0" cy="-22" rx="40" ry="44" fill="url(#skin2)"/>
+    <!-- Cheerful eyes & smile -->
+    <path d="M-20 -22 Q-12 -30 -4 -22" fill="none" stroke="#1C1917" stroke-width="4" stroke-linecap="round"/>
+    <path d="M6 -22 Q14 -30 22 -22" fill="none" stroke="#1C1917" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-15 -2 Q0 14 15 -2" fill="none" stroke="#7C2D12" stroke-width="4" stroke-linecap="round"/>
+    <!-- Classic conical woven bamboo hat (caping) -->
+    <path d="M-84 -42 Q0 -116 84 -42 Q0 -26 -84 -42 Z" fill="#D97706"/>
+    <path d="M-76 -43 Q0 -106 76 -43" fill="none" stroke="#FEF3C7" stroke-width="2" opacity="0.45"/>
+    <path d="M-84 -42 Q0 -26 84 -42" fill="none" stroke="#78350F" stroke-width="4"/>
+  </g>
+
+  <!-- Left Trader (smiling woman in warm amber hijab) -->
+  <g transform="translate(178, 326)">
+    <!-- Cream blouse + green apron -->
+    <path d="M-78 134 Q-74 52 -36 40 L36 40 Q74 52 78 134 Z" fill="#15803D"/>
+    <!-- Warm amber hijab drape -->
+    <path d="M-54 -18 Q-58 -84 0 -86 Q58 -84 54 -18 L66 78 Q0 100 -66 78 Z" fill="url(#hijabAmber)"/>
+    <!-- Inner hijab band -->
+    <ellipse cx="0" cy="-22" rx="37" ry="42" fill="url(#skin1)"/>
+    <path d="M-36 -30 Q0 -54 36 -30 Q26 -58 0 -60 Q-26 -58 -36 -30 Z" fill="#92400E"/>
+    <!-- Eyes & bright smile -->
+    <circle cx="-13" cy="-22" r="4" fill="#1C1917"/>
+    <circle cx="13" cy="-22" r="4" fill="#1C1917"/>
+    <ellipse cx="-22" cy="-10" rx="7" ry="4" fill="#EA580C" opacity="0.3"/>
+    <ellipse cx="22" cy="-10" rx="7" ry="4" fill="#EA580C" opacity="0.3"/>
+    <path d="M-15 -2 Q0 14 15 -2 Z" fill="#FFFFFF"/>
+    <path d="M-15 -2 Q0 14 15 -2" fill="none" stroke="#9A3412" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Market wooden table/floor base -->
+  <rect x="0" y="458" width="540" height="342" fill="url(#marketFloor)"/>
+  <rect x="0" y="452" width="540" height="16" fill="#B45309"/>
+
+  <!-- Basket 1 (Left): Overflowing Purple Shallots & White Garlic -->
+  <g transform="translate(106, 502)">
+    <ellipse cx="0" cy="48" rx="92" ry="26" fill="#1C1917" opacity="0.45"/>
+    <!-- Shallots mound -->
+    <circle cx="-40" cy="-12" r="17" fill="#9F1239"/>
+    <circle cx="-12" cy="-24" r="19" fill="#BE123C"/>
+    <circle cx="18" cy="-18" r="18" fill="#881337"/>
+    <circle cx="42" cy="-8" r="16" fill="#9F1239"/>
+    <circle cx="-22" cy="0" r="18" fill="#E11D48" opacity="0.88"/>
+    <circle cx="6" cy="-4" r="19" fill="#9F1239"/>
+    <circle cx="30" cy="2" r="16" fill="#FDE68A"/>
+    <circle cx="-4" cy="4" r="14" fill="#FFFBEB"/>
+    <!-- Woven bamboo basket -->
+    <path d="M-84 -2 L84 -2 L68 50 Q0 62 -68 50 Z" fill="url(#basket)"/>
+    <ellipse cx="0" cy="-2" rx="84" ry="14" fill="none" stroke="#78350F" stroke-width="7"/>
+    <g stroke="#78350F" stroke-width="2.5" opacity="0.55">
+      <line x1="-58" y1="6" x2="-46" y2="52"/>
+      <line x1="-22" y1="9" x2="-16" y2="54"/>
+      <line x1="18" y1="9" x2="14" y2="54"/>
+      <line x1="54" y1="6" x2="44" y2="52"/>
+      <path d="M-76 22 Q0 32 76 22" fill="none"/>
+    </g>
+  </g>
+
+  <!-- Basket 2 (Center HERO): Giant Woven Basket Overflowing with Fiery Red Rawit Chilies -->
+  <g transform="translate(274, 488)">
+    <ellipse cx="0" cy="66" rx="116" ry="30" fill="#1C1917" opacity="0.52"/>
+    <!-- Mound of glowing fresh red chilies -->
+    <path d="M-92 6 Q-62 -56 0 -62 Q66 -54 92 6 Z" fill="#991B1B"/>
+    <g>
+      <path d="M-68 -6 Q-40 -32 -12 -14 Q-40 2 -68 -6 Z" fill="#EF4444"/>
+      <path d="M-36 -30 Q-4 -54 22 -30 Q-6 -16 -36 -30 Z" fill="#DC2626"/>
+      <path d="M4 -20 Q38 -42 66 -12 Q32 0 4 -20 Z" fill="#EF4444"/>
+      <path d="M-46 -44 Q-16 -52 12 -38 Q-18 -26 -46 -44 Z" fill="#F87171"/>
+      <path d="M18 -38 Q48 -46 72 -24 Q42 -16 18 -38 Z" fill="#DC2626"/>
+      <path d="M-54 6 Q-20 -16 10 4 Q-26 20 -54 6 Z" fill="#DC2626"/>
+      <path d="M-6 -4 Q30 -18 62 6 Q22 20 -6 -4 Z" fill="#EF4444"/>
+      <path d="M-24 -22 Q8 -34 36 -14 Q4 -2 -24 -22 Z" fill="#B91C1C"/>
+      <!-- Fresh green chili stems popping out -->
+      <path d="M-34 -32 L-42 -42 M18 -36 L26 -46 M4 -18 L-4 -28 M-52 -4 L-62 -12" stroke="#16A34A" stroke-width="4" stroke-linecap="round"/>
+      <!-- A few green rawit chilies mixed in for realism -->
+      <path d="M-12 -46 Q10 -56 26 -44 Q6 -36 -12 -46 Z" fill="#16A34A"/>
+    </g>
+    <!-- Basket body -->
+    <path d="M-104 4 L104 4 L86 68 Q0 82 -86 68 Z" fill="url(#basket)"/>
+    <ellipse cx="0" cy="4" rx="104" ry="18" fill="none" stroke="#451A03" stroke-width="8"/>
+    <g stroke="#78350F" stroke-width="3" opacity="0.58">
+      <line x1="-70" y1="14" x2="-58" y2="69"/>
+      <line x1="-35" y1="18" x2="-28" y2="73"/>
+      <line x1="0" y1="20" x2="0" y2="74"/>
+      <line x1="35" y1="18" x2="28" y2="73"/>
+      <line x1="70" y1="14" x2="58" y2="69"/>
+      <path d="M-96 28 Q0 42 96 28" fill="none"/>
+      <path d="M-90 48 Q0 60 90 48" fill="none"/>
+    </g>
+  </g>
+
+  <!-- Basket 3 (Right): Fresh Green Limes & Leafy Greens -->
+  <g transform="translate(442, 504)">
+    <ellipse cx="0" cy="48" rx="86" ry="24" fill="#1C1917" opacity="0.45"/>
+    <!-- Leafy sawi greens -->
+    <path d="M-56 -2 Q-74 -48 -30 -54 Q-8 -30 -18 0 Z" fill="#15803D"/>
+    <path d="M-24 -6 Q-22 -60 18 -56 Q28 -28 8 0 Z" fill="#16A34A"/>
+    <path d="M12 -4 Q32 -54 64 -38 Q56 -12 36 0 Z" fill="#22C55E"/>
+    <!-- Fresh limes -->
+    <circle cx="-30" cy="-2" r="18" fill="#4ADE80"/>
+    <circle cx="4" cy="-10" r="20" fill="#22C55E"/>
+    <circle cx="34" cy="0" r="17" fill="#16A34A"/>
+    <path d="M-78 0 L78 0 L64 48 Q0 60 -64 48 Z" fill="url(#basket)"/>
+    <ellipse cx="0" cy="0" rx="78" ry="13" fill="none" stroke="#78350F" stroke-width="6"/>
+  </g>
+
+  <!-- Bottom dark scrim for white headline legibility -->
+  <rect x="0" y="500" width="540" height="300" fill="url(#botScrim)"/>
+</svg>

@@ -1,0 +1,254 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 800" width="540" height="800">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#064E3B"/>
+      <stop offset="32%" stop-color="#047857"/>
+      <stop offset="68%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#451A03"/>
+    </linearGradient>
+    <linearGradient id="sunGlow" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#FEF3C7" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#FCD34D" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="wallBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FEF3C7"/>
+      <stop offset="100%" stop-color="#FDE68A"/>
+    </linearGradient>
+    <linearGradient id="counterWood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#B45309"/>
+      <stop offset="28%" stop-color="#92400E"/>
+      <stop offset="100%" stop-color="#451A03"/>
+    </linearGradient>
+    <linearGradient id="tableTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#92400E"/>
+    </linearGradient>
+    <linearGradient id="apronGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#065F46"/>
+      <stop offset="100%" stop-color="#064E3B"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E6A979"/>
+      <stop offset="100%" stop-color="#C98552"/>
+    </linearGradient>
+    <linearGradient id="chicken" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FBBF24"/>
+      <stop offset="45%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#78350F"/>
+    </linearGradient>
+    <linearGradient id="sambal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EF4444"/>
+      <stop offset="60%" stop-color="#DC2626"/>
+      <stop offset="100%" stop-color="#991B1B"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#22C55E"/>
+      <stop offset="100%" stop-color="#14532D"/>
+    </linearGradient>
+    <linearGradient id="bulbGlow" x1="0.5" y1="0.5" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#FFFBEB" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#FEF3C7" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="topScrim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#042F2E" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#042F2E" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="botScrim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1C1917" stop-opacity="0"/>
+      <stop offset="45%" stop-color="#1C1917" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#0C0A09" stop-opacity="0.88"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Base background -->
+  <rect width="540" height="800" fill="url(#sky)"/>
+
+  <!-- Warm sunlit interior wall behind depot -->
+  <rect x="0" y="95" width="540" height="410" fill="url(#wallBg)"/>
+  <circle cx="270" cy="295" r="245" fill="url(#halo)"/>
+
+  <!-- Distant warm bokeh lights & Surabaya depot shelves -->
+  <rect x="0" y="120" width="540" height="190" fill="#FDE68A" opacity="0.35"/>
+  <!-- Window opening showing evening-gold sky -->
+  <rect x="30" y="150" width="125" height="150" rx="14" fill="#F59E0B" opacity="0.4"/>
+  <path d="M30 225 Q95 200 155 230 L155 300 L30 300 Z" fill="#065F46" opacity="0.45"/>
+  <rect x="385" y="150" width="125" height="150" rx="14" fill="#F59E0B" opacity="0.4"/>
+  <path d="M385 235 Q450 205 510 225 L510 300 L385 300 Z" fill="#065F46" opacity="0.45"/>
+  <!-- Wood shelf with spice jars -->
+  <rect x="36" y="318" width="118" height="10" rx="4" fill="#92400E" opacity="0.85"/>
+  <rect x="48" y="280" width="24" height="38" rx="6" fill="#065F46"/>
+  <rect x="48" y="274" width="24" height="8" rx="3" fill="#78350F"/>
+  <rect x="80" y="288" width="22" height="30" rx="5" fill="#DC2626"/>
+  <rect x="80" y="282" width="22" height="7" rx="2" fill="#FEF3C7"/>
+  <rect x="110" y="278" width="26" height="40" rx="6" fill="#D97706"/>
+  <rect x="110" y="272" width="26" height="7" rx="2" fill="#78350F"/>
+
+  <!-- Striped Emerald & Cream Warung Awning -->
+  <g>
+    <rect x="0" y="0" width="540" height="118" fill="#064E3B"/>
+    <path d="M0 0 L68 0 L68 116 Q34 140 0 116 Z" fill="#064E3B"/>
+    <path d="M68 0 L136 0 L136 116 Q102 140 68 116 Z" fill="#FEF3C7"/>
+    <path d="M136 0 L204 0 L204 116 Q170 140 136 116 Z" fill="#065F46"/>
+    <path d="M204 0 L272 0 L272 116 Q238 140 204 116 Z" fill="#FEF3C7"/>
+    <path d="M272 0 L340 0 L340 116 Q306 140 272 116 Z" fill="#064E3B"/>
+    <path d="M340 0 L408 0 L408 116 Q374 140 340 116 Z" fill="#FEF3C7"/>
+    <path d="M408 0 L476 0 L476 116 Q442 140 408 116 Z" fill="#065F46"/>
+    <path d="M476 0 L540 0 L540 116 Q508 140 476 116 Z" fill="#FEF3C7"/>
+    <rect x="0" y="0" width="540" height="90" fill="url(#topScrim)"/>
+  </g>
+
+  <!-- Hanging warm depot lamp -->
+  <line x1="270" y1="110" x2="270" y2="162" stroke="#1C1917" stroke-width="4"/>
+  <path d="M236 178 Q270 142 304 178 Z" fill="#064E3B"/>
+  <ellipse cx="270" cy="180" rx="18" ry="8" fill="#FEF08A"/>
+  <circle cx="270" cy="215" r="78" fill="url(#sunGlow)" opacity="0.4"/>
+
+  <!-- Tropical plant leaves peeking in -->
+  <path d="M455 120 Q510 155 540 130 L540 225 Q495 190 455 120 Z" fill="#15803D" opacity="0.7"/>
+  <path d="M-10 130 Q35 160 72 135 Q45 190 -10 210 Z" fill="#166534" opacity="0.7"/>
+
+  <!-- Hanging red chilies bundle on right -->
+  <g transform="translate(465,130)">
+    <line x1="15" y1="0" x2="15" y2="35" stroke="#78350F" stroke-width="3"/>
+    <path d="M15 32 Q-6 58 6 88 Q20 68 15 32 Z" fill="#DC2626"/>
+    <path d="M15 32 Q36 60 22 92 Q12 68 15 32 Z" fill="#B91C1C"/>
+    <path d="M15 30 Q2 44 12 72 Q26 52 15 30 Z" fill="#EF4444"/>
+  </g>
+
+  <!-- Friendly Surabaya Depot Owner (Cak Hendra) -->
+  <g transform="translate(270, 325)">
+    <!-- Shoulders & White T-shirt -->
+    <path d="M-108 148 Q-105 64 -52 44 L52 44 Q105 64 108 148 Z" fill="#FFFFFF"/>
+    <!-- Emerald Apron -->
+    <path d="M-64 46 L64 46 L76 148 L-76 148 Z" fill="url(#apronGrad)"/>
+    <path d="M-40 46 L-40 14 M40 46 L40 14" stroke="#064E3B" stroke-width="10" stroke-linecap="round"/>
+    <!-- Gold stitching pocket -->
+    <rect x="-32" y="88" width="64" height="36" rx="6" fill="#064E3B" stroke="#F59E0B" stroke-width="2.5"/>
+    <!-- Arms -->
+    <path d="M-92 64 Q-132 98 -118 142 L-82 134 Q-92 104 -68 82 Z" fill="#FFFFFF"/>
+    <path d="M92 64 Q138 92 128 134 L94 128 Q102 100 68 80 Z" fill="#FFFFFF"/>
+    <!-- Warm hands holding wooden spatula/tongs -->
+    <ellipse cx="-102" cy="140" rx="20" ry="15" fill="url(#skin)"/>
+    <ellipse cx="112" cy="134" rx="20" ry="15" fill="url(#skin)"/>
+    <!-- Neck -->
+    <rect x="-20" y="18" width="40" height="34" rx="14" fill="#C98552"/>
+    <!-- Head -->
+    <ellipse cx="0" cy="-28" rx="52" ry="58" fill="url(#skin)"/>
+    <!-- Ears -->
+    <ellipse cx="-52" cy="-26" rx="10" ry="15" fill="#C98552"/>
+    <ellipse cx="52" cy="-26" rx="10" ry="15" fill="#C98552"/>
+    <!-- Friendly dark eyebrows -->
+    <path d="M-32 -44 Q-18 -54 -6 -45" fill="none" stroke="#1C1917" stroke-width="5" stroke-linecap="round"/>
+    <path d="M6 -45 Q18 -54 32 -44" fill="none" stroke="#1C1917" stroke-width="5" stroke-linecap="round"/>
+    <!-- Happy smiling eyes -->
+    <path d="M-28 -26 Q-18 -34 -8 -26" fill="none" stroke="#1C1917" stroke-width="5" stroke-linecap="round"/>
+    <path d="M8 -26 Q18 -34 28 -26" fill="none" stroke="#1C1917" stroke-width="5" stroke-linecap="round"/>
+    <!-- Rosy warm cheeks -->
+    <ellipse cx="-31" cy="-12" rx="10" ry="6" fill="#EA580C" opacity="0.28"/>
+    <ellipse cx="31" cy="-12" rx="10" ry="6" fill="#EA580C" opacity="0.28"/>
+    <!-- Nose -->
+    <path d="M0 -24 Q8 -12 0 -8" fill="none" stroke="#A6653A" stroke-width="3.5" stroke-linecap="round"/>
+    <!-- Cheerful mustache + bright grin -->
+    <path d="M-22 -2 Q0 -10 22 -2 Q10 3 0 -1 Q-10 3 -22 -2 Z" fill="#1C1917"/>
+    <path d="M-22 2 Q0 24 22 2 Z" fill="#FFFFFF"/>
+    <path d="M-22 2 Q0 24 22 2" fill="none" stroke="#9A3412" stroke-width="2.5" stroke-linecap="round"/>
+    <!-- Classic black Indonesian Peci cap with subtle gold rim -->
+    <path d="M-53 -48 Q-54 -96 0 -100 Q54 -96 53 -48 Q0 -38 -53 -48 Z" fill="#18181B"/>
+    <path d="M-52 -51 Q0 -42 52 -51" fill="none" stroke="#F59E0B" stroke-width="3"/>
+    <path d="M-40 -66 Q0 -74 38 -68" fill="none" stroke="#3F3F46" stroke-width="3" opacity="0.6"/>
+  </g>
+
+  <!-- Warung Wooden Counter Surface -->
+  <rect x="0" y="452" width="540" height="48" fill="url(#tableTop)"/>
+  <rect x="0" y="498" width="540" height="302" fill="url(#counterWood)"/>
+  <!-- Vertical wood slats -->
+  <g stroke="#451A03" stroke-width="3" opacity="0.45">
+    <line x1="68" y1="500" x2="68" y2="800"/>
+    <line x1="136" y1="500" x2="136" y2="800"/>
+    <line x1="204" y1="500" x2="204" y2="800"/>
+    <line x1="272" y1="500" x2="272" y2="800"/>
+    <line x1="340" y1="500" x2="340" y2="800"/>
+    <line x1="408" y1="500" x2="408" y2="800"/>
+    <line x1="476" y1="500" x2="476" y2="800"/>
+  </g>
+
+  <!-- HERO FOOD: Ceramic Plate of Crispy Ayam Penyet on Banana Leaf -->
+  <g transform="translate(212, 488)">
+    <!-- Plate shadow -->
+    <ellipse cx="0" cy="40" rx="164" ry="44" fill="#1C1917" opacity="0.45"/>
+    <!-- Woven rattan/bamboo plate rim -->
+    <ellipse cx="0" cy="24" rx="162" ry="46" fill="#D97706"/>
+    <ellipse cx="0" cy="20" rx="148" ry="40" fill="#FEF3C7"/>
+    <!-- Banana leaf liner -->
+    <path d="M-126 18 Q-60 -24 55 -18 Q128 -10 132 22 Q70 50 -48 48 Q-118 44 -126 18 Z" fill="url(#leaf)"/>
+    <path d="M-112 18 Q0 10 116 20" fill="none" stroke="#86EFAC" stroke-width="2" opacity="0.45"/>
+
+    <!-- Warm white rice dome -->
+    <path d="M-104 18 Q-88 -36 -38 -36 Q12 -36 22 18 Z" fill="#FFFBEB"/>
+    <path d="M-92 10 Q-70 -26 -24 -22" fill="none" stroke="#E7E5E4" stroke-width="3" opacity="0.65"/>
+
+    <!-- Cucumber slices -->
+    <ellipse cx="-82" cy="30" rx="22" ry="9" fill="#16A34A"/>
+    <ellipse cx="-82" cy="28" rx="17" ry="6" fill="#DCFCE7"/>
+    <ellipse cx="-48" cy="36" rx="21" ry="8" fill="#16A34A"/>
+    <ellipse cx="-48" cy="34" rx="16" ry="5.5" fill="#DCFCE7"/>
+
+    <!-- Golden Crispy Fried Ayam Penyet -->
+    <g transform="translate(36, -6)">
+      <path d="M-54 18 Q-66 -22 -14 -36 Q42 -42 74 -8 Q84 22 36 32 Q-22 38 -54 18 Z" fill="url(#chicken)"/>
+      <!-- Crispy skin highlights -->
+      <ellipse cx="-10" cy="-14" rx="24" ry="11" fill="#FDE68A" opacity="0.55"/>
+      <ellipse cx="32" cy="-2" rx="18" ry="8" fill="#FDE68A" opacity="0.4"/>
+      <path d="M-30 8 Q0 -6 46 8" fill="none" stroke="#78350F" stroke-width="3" opacity="0.5"/>
+      <!-- Drumstick bone peeking out -->
+      <rect x="64" y="-6" width="22" height="10" rx="4" fill="#FEF3C7" transform="rotate(-14 64 -6)"/>
+    </g>
+
+    <!-- Fresh Kemangi leaves -->
+    <path d="M-12 22 Q-24 2 -4 -2 Q6 10 -12 22 Z" fill="#22C55E"/>
+    <path d="M2 24 Q2 2 22 6 Q18 22 2 24 Z" fill="#16A34A"/>
+
+    <!-- Glossy Red Sambal Bawang topping -->
+    <path d="M-6 2 Q18 -20 48 -8 Q64 4 46 16 Q16 26 -8 14 Z" fill="url(#sambal)"/>
+    <circle cx="14" cy="2" r="4" fill="#FCA5A5" opacity="0.7"/>
+    <circle cx="34" cy="6" r="3" fill="#FCA5A5" opacity="0.65"/>
+    <circle cx="24" cy="-5" r="2.5" fill="#FEF08A" opacity="0.8"/>
+
+    <!-- Gentle warm steam wisps -->
+    <path d="M-56 -44 Q-64 -66 -50 -86 Q-40 -100 -48 -116" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.45"/>
+    <path d="M-28 -46 Q-20 -70 -34 -92" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" opacity="0.38"/>
+    <path d="M32 -48 Q42 -72 28 -94" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" opacity="0.4"/>
+  </g>
+
+  <!-- Stone Cobek (Mortar) full of vibrant Sambal Bawang on right -->
+  <g transform="translate(425, 514)">
+    <ellipse cx="0" cy="36" rx="76" ry="22" fill="#1C1917" opacity="0.48"/>
+    <path d="M-74 0 Q-70 42 0 44 Q70 42 74 0 Z" fill="#44403C"/>
+    <ellipse cx="0" cy="0" rx="74" ry="24" fill="#57534E"/>
+    <ellipse cx="0" cy="2" rx="60" ry="18" fill="url(#sambal)"/>
+    <!-- Chili seeds & glossy dots -->
+    <circle cx="-24" cy="2" r="3.5" fill="#FEF08A" opacity="0.85"/>
+    <circle cx="6" cy="-4" r="3" fill="#FEF08A" opacity="0.8"/>
+    <circle cx="28" cy="4" r="3.5" fill="#FCA5A5" opacity="0.7"/>
+    <circle cx="-6" cy="8" r="2.5" fill="#FCA5A5" opacity="0.7"/>
+    <!-- Stone pestle (ulekan) -->
+    <path d="M18 -4 L64 -42 Q76 -48 80 -36 Q82 -26 70 -20 L28 10 Z" fill="#78716C"/>
+    <path d="M22 -2 L66 -38" stroke="#A8A29E" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+  </g>
+
+  <!-- Whole red chilies accent on left edge -->
+  <g transform="translate(36, 560)">
+    <path d="M0 0 Q30 -16 58 -2 Q38 14 0 0 Z" fill="#EF4444"/>
+    <path d="M0 0 Q-8 -6 -14 -4" stroke="#166534" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M20 18 Q54 4 80 24 Q52 34 20 18 Z" fill="#DC2626"/>
+    <path d="M20 18 Q12 12 6 16" stroke="#15803D" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Bottom dark scrim for crisp white story text legibility -->
+  <rect x="0" y="500" width="540" height="300" fill="url(#botScrim)"/>
+</svg>

@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 800" width="540" height="800">
+  <defs>
+    <linearGradient id="tileWall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#064E3B"/>
+      <stop offset="55%" stop-color="#065F46"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="counterOak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D97706"/>
+      <stop offset="22%" stop-color="#B45309"/>
+      <stop offset="100%" stop-color="#451A03"/>
+    </linearGradient>
+    <linearGradient id="kraftBag" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E7C292"/>
+      <stop offset="100%" stop-color="#B48148"/>
+    </linearGradient>
+    <linearGradient id="duckGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#D97706"/>
+      <stop offset="55%" stop-color="#92400E"/>
+      <stop offset="100%" stop-color="#451A03"/>
+    </linearGradient>
+    <linearGradient id="sinomGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="35%" stop-color="#EAB308"/>
+      <stop offset="100%" stop-color="#15803D"/>
+    </linearGradient>
+    <radialGradient id="lampSun" cx="50%" cy="22%" r="45%">
+      <stop offset="0%" stop-color="#FEF3C7" stop-opacity="0.72"/>
+      <stop offset="55%" stop-color="#F59E0B" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#064E3B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="topScrim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#022C22" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#022C22" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="botScrim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1C1917" stop-opacity="0"/>
+      <stop offset="44%" stop-color="#1C1917" stop-opacity="0.54"/>
+      <stop offset="100%" stop-color="#0C0A09" stop-opacity="0.9"/>
+    </linearGradient>
+    <pattern id="diamondTile" width="60" height="60" patternUnits="userSpaceOnUse">
+      <path d="M30 0 L60 30 L30 60 L0 30 Z" fill="none" stroke="#A7F3D0" stroke-width="1.2" opacity="0.16"/>
+      <circle cx="30" cy="30" r="3" fill="#FCD34D" opacity="0.16"/>
+    </pattern>
+  </defs>
+
+  <!-- Emerald Tile Backsplash Wall (Ampel Surabaya vibe) -->
+  <rect width="540" height="500" fill="url(#tileWall)"/>
+  <rect width="540" height="440" fill="url(#diamondTile)"/>
+
+  <!-- Warm Arched Window letting in golden afternoon sun -->
+  <path d="M180 430 L180 210 Q180 120 270 120 Q360 120 360 210 L360 430 Z" fill="#F59E0B" opacity="0.22"/>
+  <path d="M196 420 L196 218 Q196 138 270 138 Q344 138 344 218 L344 420 Z" fill="#FEF3C7" opacity="0.18"/>
+  <circle cx="270" cy="210" r="240" fill="url(#lampSun)"/>
+
+  <!-- Pendant brass lamp hanging down -->
+  <line x1="270" y1="0" x2="270" y2="152" stroke="#1C1917" stroke-width="3.5"/>
+  <path d="M222 178 Q270 126 318 178 Z" fill="#D97706"/>
+  <path d="M234 178 Q270 140 306 178 Z" fill="#FCD34D" opacity="0.5"/>
+  <ellipse cx="270" cy="180" rx="22" ry="7" fill="#FFFBEB"/>
+
+  <!-- Wooden floating shelf behind counter -->
+  <rect x="28" y="302" width="136" height="12" rx="4" fill="#92400E"/>
+  <rect x="376" y="302" width="136" height="12" rx="4" fill="#92400E"/>
+  <!-- Potted green herbs & jars -->
+  <path d="M52 302 L60 272 L90 272 L98 302 Z" fill="#B45309"/>
+  <circle cx="75" cy="260" r="18" fill="#16A34A"/>
+  <circle cx="62" cy="266" r="12" fill="#22C55E"/>
+  <circle cx="88" cy="266" r="12" fill="#15803D"/>
+  <rect x="116" y="264" width="30" height="38" rx="6" fill="#FEF3C7"/>
+  <rect x="116" y="256" width="30" height="9" rx="3" fill="#78350F"/>
+
+  <!-- Top scrim -->
+  <rect x="0" y="0" width="540" height="96" fill="url(#topScrim)"/>
+
+  <!-- Warm Wooden Counter -->
+  <rect x="0" y="422" width="540" height="58" fill="#D97706"/>
+  <rect x="0" y="476" width="540" height="324" fill="url(#counterOak)"/>
+  <line x1="0" y1="476" x2="540" y2="476" stroke="#FCD34D" stroke-width="2" opacity="0.45"/>
+
+  <!-- Kraft Paper Delivery Bags (Ojol Takeaway) on back-left & back-right -->
+  <g transform="translate(88, 326)">
+    <polygon points="0,14 96,14 106,128 -10,128" fill="url(#kraftBag)"/>
+    <path d="M22 14 Q48 -28 74 14" fill="none" stroke="#78350F" stroke-width="5" stroke-linecap="round"/>
+    <!-- Folded top flap -->
+    <rect x="-2" y="10" width="100" height="22" rx="3" fill="#D4A373"/>
+    <!-- Emerald LabaJaga circular seal sticker (no text) -->
+    <circle cx="48" cy="64" r="22" fill="#064E3B"/>
+    <path d="M38 64 L45 71 L59 56" fill="none" stroke="#A7F3D0" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(158, 354)">
+    <polygon points="0,10 76,10 84,102 -8,102" fill="#C99A63"/>
+    <path d="M16 10 Q38 -20 60 10" fill="none" stroke="#78350F" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="38" cy="54" r="16" fill="#065F46"/>
+    <circle cx="38" cy="54" r="7" fill="#FCD34D"/>
+  </g>
+
+  <!-- Tall Glass of Fresh Golden-Emerald Es Sinom Segar (Hero Drink) -->
+  <g transform="translate(405, 314)">
+    <!-- Shadow -->
+    <ellipse cx="0" cy="198" rx="52" ry="15" fill="#1C1917" opacity="0.45"/>
+    <!-- Eco paper straw -->
+    <path d="M12 -46 L-2 36" stroke="#FEF3C7" stroke-width="9" stroke-linecap="round"/>
+    <path d="M12 -46 L-2 36" stroke="#065F46" stroke-width="3" stroke-dasharray="6,8"/>
+    <!-- Glass body -->
+    <polygon points="-42,0 42,0 32,194 -32,194" fill="#FFFFFF" opacity="0.26"/>
+    <!-- Es Sinom gradient liquid -->
+    <polygon points="-38,26 38,26 29,188 -29,188" fill="url(#sinomGrad)"/>
+    <!-- Ice cubes -->
+    <rect x="-24" y="42" width="22" height="22" rx="5" fill="#FFFFFF" opacity="0.58" transform="rotate(-14 -13 53)"/>
+    <rect x="4" y="54" width="24" height="22" rx="5" fill="#FFFFFF" opacity="0.52" transform="rotate(18 16 65)"/>
+    <rect x="-12" y="88" width="22" height="20" rx="5" fill="#FFFFFF" opacity="0.42" transform="rotate(8 -1 98)"/>
+    <!-- Fresh lime slice perched on rim -->
+    <circle cx="34" cy="4" r="24" fill="#16A34A"/>
+    <circle cx="34" cy="4" r="18" fill="#BEF264"/>
+    <circle cx="34" cy="4" r="4" fill="#FFFFFF"/>
+    <!-- Mint leaves -->
+    <path d="M-24 24 Q-42 -8 -10 -12 Q-4 8 -24 24 Z" fill="#22C55E"/>
+    <path d="M-12 22 Q-12 -14 14 -6 Q8 14 -12 22 Z" fill="#15803D"/>
+    <!-- Glass specular highlight & rim -->
+    <path d="M-28 20 L-22 178" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.45"/>
+    <ellipse cx="0" cy="0" rx="42" ry="8" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.7"/>
+  </g>
+
+  <!-- HERO FOOD: Plate of Nasi Bebek Madura Hitam -->
+  <g transform="translate(216, 514)">
+    <ellipse cx="0" cy="42" rx="166" ry="44" fill="#1C1917" opacity="0.52"/>
+    <!-- Ceramic emerald-rimmed plate -->
+    <ellipse cx="0" cy="24" rx="162" ry="48" fill="#064E3B"/>
+    <ellipse cx="0" cy="18" rx="148" ry="40" fill="#FFFBEB"/>
+    <!-- Banana leaf accent -->
+    <path d="M-124 14 Q-20 -26 118 -6 Q128 28 20 46 Q-96 48 -124 14 Z" fill="#15803D"/>
+
+    <!-- Steaming white rice mound -->
+    <path d="M-104 16 Q-92 -42 -36 -42 Q18 -42 26 16 Z" fill="#FFFFFF"/>
+    <path d="M-86 4 Q-64 -28 -20 -24" fill="none" stroke="#E7E5E4" stroke-width="3" opacity="0.7"/>
+
+    <!-- Roasted Crispy Bebek Madura -->
+    <g transform="translate(36, -6)">
+      <path d="M-54 20 Q-64 -28 -8 -40 Q52 -46 82 -4 Q90 26 38 36 Q-24 42 -54 20 Z" fill="url(#duckGrad)"/>
+      <!-- Glossy rich Dark Bumbu Hitam sauce -->
+      <path d="M-40 4 Q-16 -24 38 -20 Q68 -8 48 16 Q14 28 -36 16 Z" fill="#1C1917" opacity="0.88"/>
+      <ellipse cx="4" cy="-8" rx="22" ry="8" fill="#78350F" opacity="0.55"/>
+      <circle cx="-12" cy="4" r="3" fill="#FDE68A" opacity="0.75"/>
+      <circle cx="24" cy="-2" r="3.5" fill="#FCD34D" opacity="0.65"/>
+      <!-- Duck leg bone -->
+      <rect x="68" y="-8" width="22" height="10" rx="4" fill="#FEF3C7" transform="rotate(-18 68 -8)"/>
+    </g>
+
+    <!-- Fresh cucumber + bright sambal hijau/merah dot -->
+    <ellipse cx="-64" cy="30" rx="24" ry="9" fill="#16A34A"/>
+    <ellipse cx="-64" cy="28" rx="18" ry="6" fill="#DCFCE7"/>
+    <ellipse cx="-16" cy="34" rx="20" ry="9" fill="#DC2626"/>
+    <circle cx="-22" cy="32" r="3" fill="#FCA5A5"/>
+
+    <!-- Warm steam wisps -->
+    <path d="M-48 -50 Q-58 -76 -42 -98" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.45"/>
+    <path d="M24 -54 Q34 -80 18 -102" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" opacity="0.38"/>
+  </g>
+
+  <!-- Bottom dark scrim for crisp white story caption -->
+  <rect x="0" y="500" width="540" height="300" fill="url(#botScrim)"/>
+</svg>
