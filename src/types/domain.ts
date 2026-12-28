@@ -330,3 +330,21 @@ export interface MerchantPreferences {
   textSize: TextSizeOption;
   pinLock: boolean;
 }
+
+export type CloudSyncStatus =
+  | 'disabled'
+  | 'connecting'
+  | 'synced'
+  | 'syncing'
+  | 'offline'
+  | 'error';
+
+export interface CloudSyncState {
+  configured: boolean;
+  status: CloudSyncStatus;
+  lastSyncedAt: string | null;
+  errorMessage: string | null;
+  uid: string | null;
+  email: string | null;
+  isAnonymous: boolean;
+}

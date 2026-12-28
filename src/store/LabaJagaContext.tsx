@@ -1,10 +1,20 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
+  createUserWithEmailAndPassword,
+  EmailAuthProvider,
+  linkWithCredential,
+  onAuthStateChanged,
+  signInAnonymously,
+  signInWithEmailAndPassword,
+  signOut,
+} from 'firebase/auth';
+import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -18,7 +28,17 @@ import {
   getMenuPriceForChannel,
 } from '@/engine/marginEngine';
 import { estimateMenusFromText } from '@/engine/recipeEstimator';
+import { getFirebaseAuth, getFirebaseDb, isFirebaseConfigured } from '@/services/firebase';
 import {
+  type DocHashMap,
+  isOfflineError,
+  mapFirebaseAuthError,
+  subscribeMerchantState,
+  syncStateDiff,
+  uploadFullState,
+} from '@/services/firestoreSync';
+import {
+  type CloudSyncState,
   type EstimatedMenuDraft,
   type IngestSummary,
   type Ingredient,
@@ -48,9 +68,15 @@ interface ZoneCounts {
   aman: number;
 }
 
+interface AuthActionResult {
+  ok: boolean;
+  error?: string;
+}
+
 interface LabaJagaContextValue {
   state: LabaJagaState;
   hydrated: boolean;
+  cloudSync: CloudSyncState;
   ingredientsById: Record<number, Ingredient>;
   menuReports: MenuMarginReport[];
   zoneCounts: ZoneCounts;
@@ -93,6 +119,10 @@ interface LabaJagaContextValue {
     preferences?: Partial<MerchantPreferences>;
   }) => void;
   resetDemoData: () => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<AuthActionResult>;
+  registerWithEmail: (email: string, password: string) => Promise<AuthActionResult>;
+  signOutCloudAccount: () => Promise<void>;
+  forceSyncNow: () => Promise<void>;
 }
 
 const LabaJagaContext = createContext<LabaJagaContextValue | null>(null);
@@ -104,6 +134,26 @@ function cloneSeed(): LabaJagaState {
 export function LabaJagaProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<LabaJagaState>(() => cloneSeed());
   const [hydrated, setHydrated] = useState(false);
+  const [cloudSync, setCloudSync] = useState<CloudSyncState>(() => ({
+    configured: isFirebaseConfigured,
+    status: isFirebaseConfigured ? 'connecting' : 'disabled',
+    lastSyncedAt: null,
+    errorMessage: null,
+    uid: null,
+    email: null,
+    isAnonymous: true,
+  }));
+
+  const stateRef = useRef<LabaJagaState>(state);
+  const lastSyncedHashesRef = useRef<DocHashMap>({});
+  const cloudReadyForPushRef = useRef(false);
+  const anonSignInAttemptedRef = useRef(false);
+  const activeUidRef = useRef<string | null>(null);
+  const pushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
   useEffect(() => {
     let active = true;
@@ -155,6 +205,167 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
       // Ignore quota errors gracefully
     });
   }, [state, hydrated]);
+
+  // Firebase Auth + Live Firestore subscription (runs after AsyncStorage hydration)
+  useEffect(() => {
+    if (!hydrated || !isFirebaseConfigured) return;
+    const auth = getFirebaseAuth();
+    const db = getFirebaseDb();
+    if (!auth || !db) return;
+
+    let unsubFirestore: (() => void) | null = null;
+    let mounted = true;
+
+    const clearFirestore = () => {
+      if (unsubFirestore) {
+        unsubFirestore();
+        unsubFirestore = null;
+      }
+      if (pushTimerRef.current) {
+        clearTimeout(pushTimerRef.current);
+        pushTimerRef.current = null;
+      }
+      cloudReadyForPushRef.current = false;
+      lastSyncedHashesRef.current = {};
+      activeUidRef.current = null;
+    };
+
+    const unsubAuth = onAuthStateChanged(auth, (user) => {
+      if (!mounted) return;
+      clearFirestore();
+
+      if (!user) {
+        setCloudSync((prev) => ({
+          ...prev,
+          configured: true,
+          status: 'connecting',
+          uid: null,
+          email: null,
+          isAnonymous: true,
+          errorMessage: null,
+        }));
+        if (!anonSignInAttemptedRef.current) {
+          anonSignInAttemptedRef.current = true;
+          signInAnonymously(auth).catch((err) => {
+            if (!mounted) return;
+            anonSignInAttemptedRef.current = false;
+            if (isOfflineError(err)) {
+              setCloudSync((prev) => ({
+                ...prev,
+                status: 'offline',
+                errorMessage: 'Tidak ada koneksi untuk autentikasi Firebase.',
+              }));
+            } else {
+              setCloudSync((prev) => ({
+                ...prev,
+                status: 'error',
+                errorMessage: mapFirebaseAuthError(err),
+              }));
+            }
+          });
+        }
+        return;
+      }
+
+      anonSignInAttemptedRef.current = false;
+      activeUidRef.current = user.uid;
+      setCloudSync((prev) => ({
+        ...prev,
+        configured: true,
+        status: 'connecting',
+        uid: user.uid,
+        email: user.email ?? null,
+        isAnonymous: user.isAnonymous,
+        errorMessage: null,
+      }));
+
+      unsubFirestore = subscribeMerchantState(db, user.uid, stateRef.current, {
+        onRemoteState: (remoteState, hashes) => {
+          if (!mounted) return;
+          lastSyncedHashesRef.current = hashes;
+          cloudReadyForPushRef.current = true;
+          setState(remoteState);
+        },
+        onStatusChange: (status, errorMessage) => {
+          if (!mounted) return;
+          setCloudSync((prev) => ({
+            ...prev,
+            status,
+            lastSyncedAt: status === 'synced' ? new Date().toISOString() : prev.lastSyncedAt,
+            errorMessage: errorMessage ?? null,
+          }));
+        },
+        onError: (err) => {
+          if (!mounted) return;
+          const msg =
+            err instanceof Error && err.message
+              ? err.message
+              : 'Gagal menyinkronkan data dengan Firestore.';
+          setCloudSync((prev) => ({
+            ...prev,
+            status: isOfflineError(err) ? 'offline' : 'error',
+            errorMessage: msg,
+          }));
+        },
+      });
+    });
+
+    return () => {
+      mounted = false;
+      clearFirestore();
+      unsubAuth();
+    };
+  }, [hydrated]);
+
+  // Debounced diff sync from local state changes to Cloud Firestore
+  useEffect(() => {
+    if (!hydrated || !isFirebaseConfigured) return;
+    const uid = activeUidRef.current;
+    if (!uid || !cloudReadyForPushRef.current) return;
+    const db = getFirebaseDb();
+    if (!db) return;
+
+    if (pushTimerRef.current) {
+      clearTimeout(pushTimerRef.current);
+    }
+
+    pushTimerRef.current = setTimeout(() => {
+      const currentUid = activeUidRef.current;
+      if (!currentUid || !cloudReadyForPushRef.current) return;
+      const snapshotState = stateRef.current;
+      const prevHashes = lastSyncedHashesRef.current;
+
+      syncStateDiff(db, currentUid, snapshotState, prevHashes)
+        .then(({ hashes, writeCount }) => {
+          if (writeCount === 0) return;
+          lastSyncedHashesRef.current = hashes;
+          setCloudSync((prev) => ({
+            ...prev,
+            status: 'synced',
+            lastSyncedAt: new Date().toISOString(),
+            errorMessage: null,
+          }));
+        })
+        .catch((err) => {
+          setCloudSync((prev) => ({
+            ...prev,
+            status: isOfflineError(err) ? 'offline' : 'error',
+            errorMessage: isOfflineError(err)
+              ? 'Perangkat offline. Perubahan disimpan lokal.'
+              : err instanceof Error
+                ? err.message
+                : 'Gagal menyimpan ke Firestore.',
+          }));
+        });
+    }, 400);
+
+    return () => {
+      if (pushTimerRef.current) {
+        clearTimeout(pushTimerRef.current);
+        pushTimerRef.current = null;
+      }
+    };
+  }, [state, hydrated, cloudSync.uid]);
 
   const ingredientsById = useMemo(() => {
     const map: Record<number, Ingredient> = {};
@@ -773,12 +984,164 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore
     }
+    const db = getFirebaseDb();
+    const uid = activeUidRef.current;
+    if (db && uid) {
+      try {
+        setCloudSync((prev) => ({ ...prev, status: 'syncing', errorMessage: null }));
+        if (Object.keys(lastSyncedHashesRef.current).length > 0) {
+          const { hashes } = await syncStateDiff(db, uid, fresh, lastSyncedHashesRef.current);
+          lastSyncedHashesRef.current = hashes;
+        } else {
+          lastSyncedHashesRef.current = await uploadFullState(db, uid, fresh);
+        }
+        setCloudSync((prev) => ({
+          ...prev,
+          status: 'synced',
+          lastSyncedAt: new Date().toISOString(),
+          errorMessage: null,
+        }));
+      } catch (err) {
+        setCloudSync((prev) => ({
+          ...prev,
+          status: isOfflineError(err) ? 'offline' : 'error',
+          errorMessage: isOfflineError(err)
+            ? 'Data lokal direset. Menunggu koneksi untuk sinkronisasi.'
+            : 'Gagal mereset data di Firestore.',
+        }));
+      }
+    }
+  }, []);
+
+  const signInWithEmail = useCallback(
+    async (email: string, password: string): Promise<AuthActionResult> => {
+      const auth = getFirebaseAuth();
+      if (!auth) {
+        return { ok: false, error: 'Firebase belum dikonfigurasi.' };
+      }
+      const cleanEmail = email.trim();
+      if (!cleanEmail || !password) {
+        return { ok: false, error: 'Email dan kata sandi wajib diisi.' };
+      }
+      try {
+        setCloudSync((prev) => ({ ...prev, status: 'connecting', errorMessage: null }));
+        await signInWithEmailAndPassword(auth, cleanEmail, password);
+        return { ok: true };
+      } catch (err) {
+        const message = mapFirebaseAuthError(err);
+        setCloudSync((prev) => ({
+          ...prev,
+          status: isOfflineError(err) ? 'offline' : 'error',
+          errorMessage: message,
+        }));
+        return { ok: false, error: message };
+      }
+    },
+    []
+  );
+
+  const registerWithEmail = useCallback(
+    async (email: string, password: string): Promise<AuthActionResult> => {
+      const auth = getFirebaseAuth();
+      if (!auth) {
+        return { ok: false, error: 'Firebase belum dikonfigurasi.' };
+      }
+      const cleanEmail = email.trim();
+      if (!cleanEmail || password.length < 6) {
+        return { ok: false, error: 'Masukkan email valid dan kata sandi minimal 6 karakter.' };
+      }
+      try {
+        setCloudSync((prev) => ({ ...prev, status: 'connecting', errorMessage: null }));
+        const currentUser = auth.currentUser;
+        if (currentUser?.isAnonymous) {
+          const cred = EmailAuthProvider.credential(cleanEmail, password);
+          const linked = await linkWithCredential(currentUser, cred);
+          setCloudSync((prev) => ({
+            ...prev,
+            status: 'synced',
+            uid: linked.user.uid,
+            email: linked.user.email ?? cleanEmail,
+            isAnonymous: false,
+            errorMessage: null,
+          }));
+        } else {
+          await createUserWithEmailAndPassword(auth, cleanEmail, password);
+        }
+        setState((prev) =>
+          prev.merchantEmail === INITIAL_SEED_STATE.merchantEmail || !prev.merchantEmail
+            ? { ...prev, merchantEmail: cleanEmail }
+            : prev
+        );
+        return { ok: true };
+      } catch (err) {
+        const message = mapFirebaseAuthError(err);
+        setCloudSync((prev) => ({
+          ...prev,
+          status: isOfflineError(err) ? 'offline' : 'error',
+          errorMessage: message,
+        }));
+        return { ok: false, error: message };
+      }
+    },
+    []
+  );
+
+  const signOutCloudAccount = useCallback(async () => {
+    const auth = getFirebaseAuth();
+    if (!auth) return;
+    const fresh = cloneSeed();
+    setState(fresh);
+    try {
+      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+    } catch {
+      // Ignore
+    }
+    anonSignInAttemptedRef.current = false;
+    await signOut(auth);
+  }, []);
+
+  const forceSyncNow = useCallback(async () => {
+    const db = getFirebaseDb();
+    const uid = activeUidRef.current;
+    if (!db || !uid) {
+      setCloudSync((prev) => ({
+        ...prev,
+        status: isFirebaseConfigured ? 'offline' : 'disabled',
+        errorMessage: isFirebaseConfigured
+          ? 'Belum terhubung ke sesi Firebase.'
+          : 'Firebase belum dikonfigurasi.',
+      }));
+      return;
+    }
+    try {
+      setCloudSync((prev) => ({ ...prev, status: 'syncing', errorMessage: null }));
+      const hashes = await uploadFullState(db, uid, stateRef.current);
+      lastSyncedHashesRef.current = hashes;
+      cloudReadyForPushRef.current = true;
+      setCloudSync((prev) => ({
+        ...prev,
+        status: 'synced',
+        lastSyncedAt: new Date().toISOString(),
+        errorMessage: null,
+      }));
+    } catch (err) {
+      setCloudSync((prev) => ({
+        ...prev,
+        status: isOfflineError(err) ? 'offline' : 'error',
+        errorMessage: isOfflineError(err)
+          ? 'Tidak ada koneksi internet. Data tetap tersimpan lokal.'
+          : err instanceof Error
+            ? err.message
+            : 'Gagal menyinkronkan ke Firestore.',
+      }));
+    }
   }, []);
 
   const value = useMemo<LabaJagaContextValue>(
     () => ({
       state,
       hydrated,
+      cloudSync,
       ingredientsById,
       menuReports,
       zoneCounts,
@@ -797,10 +1160,15 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
       applyMarketBenchmarkPrice,
       updateMerchantSettings,
       resetDemoData,
+      signInWithEmail,
+      registerWithEmail,
+      signOutCloudAccount,
+      forceSyncNow,
     }),
     [
       state,
       hydrated,
+      cloudSync,
       ingredientsById,
       menuReports,
       zoneCounts,
@@ -819,6 +1187,10 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
       applyMarketBenchmarkPrice,
       updateMerchantSettings,
       resetDemoData,
+      signInWithEmail,
+      registerWithEmail,
+      signOutCloudAccount,
+      forceSyncNow,
     ]
   );
 
