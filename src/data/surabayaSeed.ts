@@ -7,6 +7,7 @@ import {
   type Ingredient,
   type IngredientPriceHistory,
   type Menu,
+  type MerchantPreferences,
   type OjolPlatformId,
   type PosTransaction,
   type RecipeItem,
@@ -16,9 +17,14 @@ import {
 export interface LabaJagaState {
   merchantName: string;
   merchantArea: string;
+  merchantBio: string;
+  merchantPhone: string;
+  merchantEmail: string;
+  merchantPhotoUri: string;
   selectedPlatform: OjolPlatformId;
   savedMonthlyMarginRp: number;
   optionalApiUrl: string;
+  preferences: MerchantPreferences;
   ingredients: Ingredient[];
   menus: Menu[];
   recipeItems: RecipeItem[];
@@ -33,9 +39,21 @@ const minsAgoIso = (m: number) => new Date(Date.now() - m * 60 * 1000).toISOStri
 export const INITIAL_SEED_STATE: LabaJagaState = {
   merchantName: 'Depot Bebek & Penyetan Cak Hendra',
   merchantArea: 'Gubeng, Surabaya',
+  merchantBio:
+    'Depot bebek & penyetan khas Surabaya. Jaga margin warung & ojol tetap aman.',
+  merchantPhone: '0812-3456-7890',
+  merchantEmail: 'cakhendra@labajaga.id',
+  merchantPhotoUri: '',
   selectedPlatform: 'gofood',
   savedMonthlyMarginRp: 420000,
   optionalApiUrl: '',
+  preferences: {
+    boncosAlert: true,
+    pasarDigest: true,
+    compactMode: false,
+    textSize: 'Sedang',
+    pinLock: false,
+  },
   ingredients: [
     {
       id: 1,
