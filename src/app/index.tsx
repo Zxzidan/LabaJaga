@@ -40,6 +40,18 @@ export default function HomeScreen() {
   const isWide = width >= 720;
   const [toast, setToast] = useState<string | null>(null);
   const [selectedNews, setSelectedNews] = useState<SurabayaNewsItem | null>(null);
+  const [showAllNews, setShowAllNews] = useState(false);
+  const [likedIds, setLikedIds] = useState<Record<string, boolean>>({});
+
+  const storyCardWidth = Math.min(180, Math.floor((width - 44) / 2));
+  const storyCardHeight = Math.round(storyCardWidth * 1.48);
+
+  const toggleLike = (id: string) => {
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    }
+    setLikedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const urgentMenus = useMemo(
     () =>
@@ -287,36 +299,48 @@ export default function HomeScreen() {
             </View>
           ) : null}
 
-          {/* Berita Penggunaan LabaJaga oleh Masyarakat Surabaya */}
+          {/* Momen UMKM — Portrait Story Cards */}
           <View style={styles.section}>
             <View style={styles.sectionHead}>
-              <Text style={styles.sectionTitle}>Berita Surabaya</Text>
-              <Text style={styles.newsTagSub}>Komunitas LabaJaga</Text>
+              <View style={styles.momenTitleGroup}>
+                <Text style={styles.momenSectionTitle}>Momen UMKM</Text>
+                <View style={styles.baruBadge}>
+                  <Text style={styles.baruBadgeText}>BARU</Text>
+                </View>
+              </View>
+              <Pressable
+                onPress={() => setShowAllNews(true)}
+                hitSlop={8}
+                style={({ pressed }) => pressed && styles.pressed}>
+                <Text style={styles.momenSeeAll}>Lihat Semua</Text>
+              </Pressable>
             </View>
 
             {isWide ? (
-              <View style={styles.newsGridWide}>
+              <View style={styles.storyRowWide}>
                 {SURABAYA_NEWS.map((item) => (
-                  <Pressable
+                  <StoryCard
                     key={item.id}
+                    item={item}
+                    liked={Boolean(likedIds[item.id])}
                     onPress={() => setSelectedNews(item)}
-                    style={({ pressed }) => [styles.newsCardWide, pressed && styles.pressed]}>
-                    <NewsCardContent item={item} />
-                  </Pressable>
+                    style={styles.storyCardWide}
+                  />
                 ))}
               </View>
             ) : (
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.newsRowScroll}>
+                contentContainerStyle={styles.storyRowScroll}>
                 {SURABAYA_NEWS.map((item) => (
-                  <Pressable
+                  <StoryCard
                     key={item.id}
+                    item={item}
+                    liked={Boolean(likedIds[item.id])}
                     onPress={() => setSelectedNews(item)}
-                    style={({ pressed }) => [styles.newsCardMobile, pressed && styles.pressed]}>
-                    <NewsCardContent item={item} />
-                  </Pressable>
+                    style={{ width: storyCardWidth, height: storyCardHeight }}
+                  />
                 ))}
               </ScrollView>
             )}
@@ -324,7 +348,50 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
 
-      {/* Clean News Reader Modal */}
+      {/* Semua Momen UMKM — 2-Column Grid Modal */}
+      <Modal
+        visible={showAllNews}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowAllNews(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.allNewsModalCard}>
+            <View style={styles.allNewsHeader}>
+              <View style={styles.momenTitleGroup}>
+                <Text style={styles.momenSectionTitle}>Momen UMKM</Text>
+                <View style={styles.baruBadge}>
+                  <Text style={styles.baruBadgeText}>BARU</Text>
+                </View>
+              </View>
+              <Pressable
+                onPress={() => setShowAllNews(false)}
+                hitSlop={8}
+                style={({ pressed }) => [styles.modalIconClose, pressed && styles.pressed]}>
+                <MaterialCommunityIcons name="close" size={20} color={Palette.textPrimary} />
+              </Pressable>
+            </View>
+
+            <ScrollView
+              contentContainerStyle={styles.allNewsGrid}
+              showsVerticalScrollIndicator={false}>
+              {SURABAYA_NEWS.map((item) => (
+                <StoryCard
+                  key={item.id}
+                  item={item}
+                  liked={Boolean(likedIds[item.id])}
+                  onPress={() => {
+                    setShowAllNews(false);
+                    setSelectedNews(item);
+                  }}
+                  style={styles.allNewsGridItem}
+                />
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Story Reader Modal */}
       <Modal
         visible={selectedNews !== null}
         transparent
@@ -333,41 +400,97 @@ export default function HomeScreen() {
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             {selectedNews ? (
-              <ScrollView contentContainerStyle={styles.modalBody} showsVerticalScrollIndicator={false}>
-                <View style={styles.modalTopRow}>
-                  <View style={styles.newsAreaRow}>
-                    <View style={[styles.newsIconChip, { backgroundColor: selectedNews.accentBg }]}>
-                      <MaterialCommunityIcons
-                        name={selectedNews.icon}
-                        size={16}
-                        color={selectedNews.accentColor}
-                      />
+              <ScrollView showsVerticalScrollIndicator={false}>
+                <View style={styles.modalHeroWrap}>
+                  <Image
+                    source={selectedNews.image}
+                    style={StyleSheet.absoluteFill}
+                    contentFit="cover"
+                  />
+                  <View style={[StyleSheet.absoluteFill, styles.modalHeroScrim]} />
+                  <Pressable
+                    onPress={() => setSelectedNews(null)}
+                    hitSlop={8}
+                    style={({ pressed }) => [styles.modalHeroCloseBtn, pressed && styles.pressed]}>
+                    <MaterialCommunityIcons name="close" size={20} color={Palette.white} />
+                  </Pressable>
+                  <View style={styles.modalHeroAuthor}>
+                    <View
+                      style={[
+                        styles.storyAvatar,
+                        { backgroundColor: selectedNews.avatarBg },
+                      ]}>
+                      <Text style={styles.storyAvatarText}>{selectedNews.avatarInitials}</Text>
                     </View>
-                    <Text style={styles.newsAreaText}>
-                      {selectedNews.tag} • {selectedNews.area}
-                    </Text>
-                  </View>
-                  <View style={styles.metricPill}>
-                    <Text style={styles.metricPillText}>{selectedNews.metricBadge}</Text>
+                    <Text style={styles.modalHeroHandle}>{selectedNews.handle}</Text>
                   </View>
                 </View>
 
-                <Text style={styles.modalTitle}>{selectedNews.title}</Text>
-                <Text style={styles.modalMeta}>Surabaya • {selectedNews.publishedLabel}</Text>
+                <View style={styles.modalBody}>
+                  <View style={styles.modalTopRow}>
+                    <View style={styles.newsAreaRow}>
+                      <View
+                        style={[
+                          styles.newsIconChip,
+                          { backgroundColor: selectedNews.accentBg },
+                        ]}>
+                        <MaterialCommunityIcons
+                          name={selectedNews.icon}
+                          size={16}
+                          color={selectedNews.accentColor}
+                        />
+                      </View>
+                      <Text style={styles.newsAreaText}>
+                        {selectedNews.tag} • {selectedNews.area}
+                      </Text>
+                    </View>
+                    <View style={styles.metricPill}>
+                      <Text style={styles.metricPillText}>{selectedNews.metricBadge}</Text>
+                    </View>
+                  </View>
 
-                <View style={styles.modalParagraphs}>
-                  {selectedNews.content.map((paragraph, idx) => (
-                    <Text key={idx} style={styles.modalParagraph}>
-                      {paragraph}
+                  <Text style={styles.modalTitle}>{selectedNews.title}</Text>
+
+                  <View style={styles.modalMetaRow}>
+                    <Text style={styles.modalMeta}>
+                      Surabaya • {selectedNews.publishedLabel}
                     </Text>
-                  ))}
-                </View>
+                    <Pressable
+                      onPress={() => toggleLike(selectedNews.id)}
+                      style={({ pressed }) => [
+                        styles.likeToggleBtn,
+                        likedIds[selectedNews.id] && styles.likeToggleBtnActive,
+                        pressed && styles.pressed,
+                      ]}>
+                      <MaterialCommunityIcons
+                        name={likedIds[selectedNews.id] ? 'heart' : 'heart-outline'}
+                        size={16}
+                        color={likedIds[selectedNews.id] ? '#E11D48' : Palette.textSecondary}
+                      />
+                      <Text
+                        style={[
+                          styles.likeToggleText,
+                          likedIds[selectedNews.id] && styles.likeToggleTextActive,
+                        ]}>
+                        {formatStoryLikes(selectedNews, Boolean(likedIds[selectedNews.id]))}
+                      </Text>
+                    </Pressable>
+                  </View>
 
-                <Pressable
-                  onPress={() => setSelectedNews(null)}
-                  style={({ pressed }) => [styles.modalCloseBtn, pressed && styles.pressed]}>
-                  <Text style={styles.modalCloseText}>Tutup</Text>
-                </Pressable>
+                  <View style={styles.modalParagraphs}>
+                    {selectedNews.content.map((paragraph, idx) => (
+                      <Text key={idx} style={styles.modalParagraph}>
+                        {paragraph}
+                      </Text>
+                    ))}
+                  </View>
+
+                  <Pressable
+                    onPress={() => setSelectedNews(null)}
+                    style={({ pressed }) => [styles.modalCloseBtn, pressed && styles.pressed]}>
+                    <Text style={styles.modalCloseText}>Tutup</Text>
+                  </Pressable>
+                </View>
               </ScrollView>
             ) : null}
           </View>
@@ -377,37 +500,70 @@ export default function HomeScreen() {
   );
 }
 
-function NewsCardContent({ item }: { item: SurabayaNewsItem }) {
+function formatStoryLikes(item: SurabayaNewsItem, liked: boolean): string {
+  if (!liked) return item.likesLabel;
+  const next = item.likesCount + 1;
+  if (next >= 1000) {
+    const k = next / 1000;
+    const rounded = k >= 10 ? k.toFixed(0) : k.toFixed(1).replace(/\.0$/, '');
+    return `${rounded}k`;
+  }
+  return String(next);
+}
+
+function StoryCard({
+  item,
+  liked,
+  onPress,
+  style,
+}: {
+  item: SurabayaNewsItem;
+  liked: boolean;
+  onPress: () => void;
+  style?: object;
+}) {
   return (
-    <>
-      <View style={styles.newsTopRow}>
-        <View style={styles.newsAreaRow}>
-          <View style={[styles.newsIconChip, { backgroundColor: item.accentBg }]}>
-            <MaterialCommunityIcons name={item.icon} size={16} color={item.accentColor} />
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.storyCard, style, pressed && styles.pressed]}>
+      <Image source={item.image} style={StyleSheet.absoluteFill} contentFit="cover" />
+
+      {/* Soft top & bottom scrim layers for crisp white typography */}
+      <View style={styles.storyTopScrim} pointerEvents="none" />
+      <View style={styles.storyBottomScrimSoft} pointerEvents="none" />
+      <View style={styles.storyBottomScrimDeep} pointerEvents="none" />
+
+      {/* Top author pill */}
+      <View style={styles.storyTopRow}>
+        <View style={[styles.storyAvatar, { backgroundColor: item.avatarBg }]}>
+          <Text style={styles.storyAvatarText}>{item.avatarInitials}</Text>
+        </View>
+        <Text style={styles.storyHandle} numberOfLines={1}>
+          {item.handle}
+        </Text>
+      </View>
+
+      {/* Bottom caption + social stats */}
+      <View style={styles.storyBottom}>
+        <Text style={styles.storyTitle} numberOfLines={2}>
+          {item.shortTitle}
+        </Text>
+        <View style={styles.storyStatsRow}>
+          <View style={styles.storyStat}>
+            <MaterialCommunityIcons
+              name="heart"
+              size={13}
+              color={liked ? '#FB7185' : Palette.white}
+            />
+            <Text style={styles.storyStatText}>{formatStoryLikes(item, liked)}</Text>
           </View>
-          <Text style={styles.newsAreaText} numberOfLines={1}>
-            {item.area}
-          </Text>
-        </View>
-        <View style={styles.metricPill}>
-          <Text style={styles.metricPillText}>{item.metricBadge}</Text>
+          <View style={styles.storyStat}>
+            <MaterialCommunityIcons name="eye-outline" size={13} color={Palette.white} />
+            <Text style={styles.storyStatText}>{item.viewsLabel}</Text>
+          </View>
         </View>
       </View>
-
-      <View style={styles.newsTextWrap}>
-        <Text style={styles.newsTitle} numberOfLines={2}>
-          {item.title}
-        </Text>
-        <Text style={styles.newsSummary} numberOfLines={2}>
-          {item.summary}
-        </Text>
-      </View>
-
-      <View style={styles.newsFooter}>
-        <Text style={styles.newsTime}>{item.publishedLabel}</Text>
-        <Text style={styles.newsReadMore}>Baca →</Text>
-      </View>
-    </>
+    </Pressable>
   );
 }
 
@@ -645,38 +801,182 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
-  newsRowScroll: { gap: 12, paddingRight: 4 },
-  newsCardMobile: {
-    width: 268,
-    backgroundColor: Palette.bgSurface,
-    borderWidth: 1,
-    borderColor: Palette.borderDefault,
-    borderRadius: Radii.card,
-    padding: 16,
-    gap: 12,
-    justifyContent: 'space-between',
-  },
-  newsGridWide: {
+  momenTitleGroup: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+  },
+  momenSectionTitle: {
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: '800',
+    color: Palette.textPrimary,
+    letterSpacing: -0.2,
+  },
+  baruBadge: {
+    backgroundColor: '#EA580C',
+    borderRadius: Radii.pill,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
+  baruBadgeText: {
+    fontSize: 10,
+    lineHeight: 12,
+    fontWeight: '800',
+    color: Palette.white,
+    letterSpacing: 0.4,
+  },
+  momenSeeAll: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Palette.brandPrimary,
+  },
+  storyRowScroll: {
+    gap: 12,
+    paddingRight: 4,
+  },
+  storyRowWide: {
+    flexDirection: 'row',
     gap: 14,
   },
-  newsCardWide: {
-    width: '48.8%',
-    flexGrow: 1,
+  storyCard: {
+    borderRadius: 20,
+    overflow: 'hidden',
+    backgroundColor: Palette.brandPrimary,
+    justifyContent: 'space-between',
+    position: 'relative',
+  },
+  storyCardWide: {
+    flex: 1,
+    aspectRatio: 540 / 800,
+  },
+  storyTopScrim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 62,
+    backgroundColor: 'rgba(0,0,0,0.22)',
+  },
+  storyBottomScrimSoft: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: '38%',
+    backgroundColor: 'rgba(0,0,0,0.18)',
+  },
+  storyBottomScrimDeep: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: '24%',
+    backgroundColor: 'rgba(0,0,0,0.44)',
+  },
+  storyTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingHorizontal: 10,
+    paddingTop: 10,
+    zIndex: 2,
+  },
+  storyAvatar: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: Palette.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  storyAvatarText: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: Palette.white,
+    letterSpacing: 0.2,
+  },
+  storyHandle: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: '700',
+    color: Palette.white,
+    textShadowColor: 'rgba(0,0,0,0.55)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
+  storyBottom: {
+    paddingHorizontal: 12,
+    paddingBottom: 12,
+    gap: 6,
+    zIndex: 2,
+  },
+  storyTitle: {
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: '800',
+    color: Palette.white,
+    textShadowColor: 'rgba(0,0,0,0.6)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
+  storyStatsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  storyStat: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  storyStatText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: Palette.white,
+    fontVariant: ['tabular-nums'],
+    textShadowColor: 'rgba(0,0,0,0.55)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
+  },
+  allNewsModalCard: {
+    width: '100%',
+    maxWidth: 520,
+    maxHeight: '86%',
     backgroundColor: Palette.bgSurface,
+    borderRadius: Radii.card,
     borderWidth: 1,
     borderColor: Palette.borderDefault,
-    borderRadius: Radii.card,
-    padding: 16,
-    gap: 12,
-    justifyContent: 'space-between',
+    padding: 18,
+    gap: 14,
   },
-  newsTopRow: {
+  allNewsHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+  },
+  modalIconClose: {
+    width: 36,
+    height: 36,
+    borderRadius: Radii.pill,
+    backgroundColor: Palette.bgSubtle,
+    borderWidth: 1,
+    borderColor: Palette.borderDefault,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  allNewsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: 12,
+    paddingBottom: 6,
+  },
+  allNewsGridItem: {
+    width: '48.2%',
+    aspectRatio: 540 / 800,
+    borderRadius: 18,
   },
   newsAreaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
   newsIconChip: {
@@ -701,22 +1001,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Palette.brandPrimary,
   },
-  newsTextWrap: { gap: 6 },
-  newsTitle: { fontSize: 14, lineHeight: 20, fontWeight: '700', color: Palette.textPrimary },
-  newsSummary: { fontSize: 12, lineHeight: 18, color: Palette.textSecondary },
-  newsFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 6,
-    borderTopWidth: 1,
-    borderTopColor: Palette.borderDefault,
-  },
-  newsTime: { fontSize: 11, color: Palette.textMuted, fontWeight: '500' },
-  newsReadMore: { fontSize: 12, fontWeight: '700', color: Palette.brandPrimary },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(24, 24, 27, 0.5)',
+    backgroundColor: 'rgba(24, 24, 27, 0.54)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 18,
@@ -724,12 +1011,47 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxWidth: 480,
-    maxHeight: '82%',
+    maxHeight: '86%',
     backgroundColor: Palette.bgSurface,
     borderRadius: Radii.card,
     borderWidth: 1,
     borderColor: Palette.borderDefault,
     overflow: 'hidden',
+  },
+  modalHeroWrap: {
+    width: '100%',
+    height: 220,
+    position: 'relative',
+    justifyContent: 'flex-end',
+    backgroundColor: Palette.brandPrimary,
+  },
+  modalHeroScrim: {
+    backgroundColor: 'rgba(0,0,0,0.22)',
+  },
+  modalHeroCloseBtn: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    width: 36,
+    height: 36,
+    borderRadius: Radii.pill,
+    backgroundColor: 'rgba(0,0,0,0.48)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalHeroAuthor: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 14,
+  },
+  modalHeroHandle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Palette.white,
+    textShadowColor: 'rgba(0,0,0,0.6)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
   modalBody: { padding: 20, gap: 14 },
   modalTopRow: {
@@ -739,7 +1061,38 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   modalTitle: { fontSize: 18, lineHeight: 25, fontWeight: '800', color: Palette.textPrimary },
-  modalMeta: { fontSize: 12, color: Palette.textMuted, marginTop: -6 },
+  modalMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginTop: -4,
+  },
+  modalMeta: { fontSize: 12, color: Palette.textMuted },
+  likeToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: Radii.pill,
+    backgroundColor: Palette.bgSubtle,
+    borderWidth: 1,
+    borderColor: Palette.borderDefault,
+  },
+  likeToggleBtnActive: {
+    backgroundColor: '#FFF1F2',
+    borderColor: '#FECDD3',
+  },
+  likeToggleText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Palette.textSecondary,
+    fontVariant: ['tabular-nums'],
+  },
+  likeToggleTextActive: {
+    color: '#E11D48',
+  },
   modalParagraphs: { gap: 12 },
   modalParagraph: { fontSize: 14, lineHeight: 22, color: Palette.textSecondary },
   modalCloseBtn: {
