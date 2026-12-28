@@ -1,6 +1,6 @@
 /**
  * Indonesian Rupiah & Numeric Discipline utilities.
- * Always use dot thousands separators (Rp21.000, never 21000.0).
+ * Always use dot thousands separators (Rp 21.000, never 21000.0).
  */
 
 export function formatRupiah(value: number, options?: { showSign?: boolean }): string {
@@ -8,12 +8,12 @@ export function formatRupiah(value: number, options?: { showSign?: boolean }): s
   const abs = Math.abs(rounded);
   const formatted = abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   if (rounded < 0) {
-    return `-Rp${formatted}`;
+    return `-Rp ${formatted}`;
   }
   if (options?.showSign && rounded > 0) {
-    return `+Rp${formatted}`;
+    return `+Rp ${formatted}`;
   }
-  return `Rp${formatted}`;
+  return `Rp ${formatted}`;
 }
 
 export function formatNumberId(value: number): string {

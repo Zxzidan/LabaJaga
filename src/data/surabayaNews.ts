@@ -44,12 +44,12 @@ export const SURABAYA_NEWS: SurabayaNewsItem[] = [
     icon: 'trending-up',
     accentBg: '#D1FAE5',
     accentColor: '#064E3B',
-    title: 'UMKM Penyetan Gubeng Selamatkan Rp1,8 Juta/Bln Saat Cabai Naik',
+    title: 'UMKM Penyetan Gubeng Selamatkan Rp 1,8 Juta/Bln Saat Cabai Naik',
     summary: 'Cukup rekam belanja subuh dari pasar, HPP menu langsung terhitung ulang tanpa Excel.',
     content: [
       'Lonjakan harga cabai rawit di pasar tradisional Surabaya sempat membuat laba warung penyetan di kawasan Gubeng tergerus hingga minus di aplikasi pesan-antar.',
       'Dengan fitur Catat Suara di LabaJaga, pemilik warung cukup menyebutkan hasil belanja subuh dalam 10 detik. Begitu terdeteksi Zona Boncos, harga ojol langsung disesuaikan ke rekomendasi aman.',
-      'Dalam satu bulan pemakaian rutin, margin bersih kembali stabil dan menghemat potensi kebocoran laba sekitar Rp1,8 juta per bulan.',
+      'Dalam satu bulan pemakaian rutin, margin bersih kembali stabil dan menghemat potensi kebocoran laba sekitar Rp 1,8 juta per bulan.',
     ],
   },
   {

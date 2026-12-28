@@ -235,7 +235,7 @@ export function simulateOjolPromo(input: OjolSimulationInput): OjolSimulationRes
         : `Bahaya! Margin cuma ${formatPercent(netMarginPct)}`;
     adviceBody =
       input.promoDiscountPct >= 20 && input.bundling.id === 'none'
-        ? `Diskon ${input.promoDiscountPct}% memakan laba di ${input.platform.name}. Wajibkan bundling Es Sinom Segar (+Rp8.000) atau naikkan harga menu ke ${formatRupiah(recommendedSinglePrice)}.`
+        ? `Diskon ${input.promoDiscountPct}% memakan laba di ${input.platform.name}. Wajibkan bundling Es Sinom Segar (+Rp 8.000) atau naikkan harga menu ke ${formatRupiah(recommendedSinglePrice)}.`
         : `Setujui promo hanya jika harga jual dinaikkan ke ${formatRupiah(recommendedCombinedPrice)} agar tetap masuk Zona Aman (${input.targetMarginPct}%).`;
   } else if (zone === 'WASPADA') {
     adviceTitle = `Margin tipis (${formatPercent(netMarginPct)}) — rawan boncos`;
