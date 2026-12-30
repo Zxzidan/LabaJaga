@@ -1,9 +1,8 @@
 import { DefaultTheme, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { StatusBar } from 'expo-status-bar';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
+import { AuthFlowGate } from '@/components/labajaga/AuthFlowGate';
 import { Palette } from '@/constants/theme';
 import { LabaJagaProvider } from '@/store/LabaJagaContext';
 
@@ -26,9 +25,9 @@ export default function RootLayout() {
   return (
     <LabaJagaProvider>
       <ThemeProvider value={LabaJagaNavTheme}>
-        <StatusBar style="dark" />
-        <AnimatedSplashOverlay />
-        <AppTabs />
+        <AuthFlowGate>
+          <AppTabs />
+        </AuthFlowGate>
       </ThemeProvider>
     </LabaJagaProvider>
   );
