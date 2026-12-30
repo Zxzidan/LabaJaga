@@ -2,11 +2,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   createUserWithEmailAndPassword,
   EmailAuthProvider,
+  GoogleAuthProvider,
   linkWithCredential,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInAnonymously,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
+  updateProfile,
 } from 'firebase/auth';
 import {
   createContext,
@@ -18,6 +22,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { Platform } from 'react-native';
 
 import { INITIAL_SEED_STATE, type LabaJagaState } from '@/data/surabayaSeed';
 import {
@@ -61,6 +66,8 @@ import {
 } from '@/types/domain';
 
 const STORAGE_KEY = '@labajaga/state/v1';
+const ONBOARDING_KEY = '@labajaga/onboarding_done/v1';
+const KEEP_SIGNED_IN_KEY = '@labajaga/keep_signed_in/v1';
 
 interface ZoneCounts {
   boncos: number;
@@ -68,14 +75,24 @@ interface ZoneCounts {
   aman: number;
 }
 
-interface AuthActionResult {
+export interface AuthActionResult {
   ok: boolean;
   error?: string;
+}
+
+export interface RegisterProfileOptions {
+  firstName?: string;
+  merchantName?: string;
 }
 
 interface LabaJagaContextValue {
   state: LabaJagaState;
   hydrated: boolean;
+  authInitialized: boolean;
+  isAuthenticated: boolean;
+  hasSeenOnboarding: boolean;
+  keepSignedIn: boolean;
+  pendingRegistrationSuccess: boolean;
   cloudSync: CloudSyncState;
   ingredientsById: Record<number, Ingredient>;
   menuReports: MenuMarginReport[];
@@ -119,8 +136,18 @@ interface LabaJagaContextValue {
     preferences?: Partial<MerchantPreferences>;
   }) => void;
   resetDemoData: () => Promise<void>;
+  completeOnboarding: () => Promise<void>;
+  setKeepSignedInPreference: (keep: boolean) => Promise<void>;
+  completeRegistrationSuccess: () => void;
   signInWithEmail: (email: string, password: string) => Promise<AuthActionResult>;
-  registerWithEmail: (email: string, password: string) => Promise<AuthActionResult>;
+  registerWithEmail: (
+    email: string,
+    password: string,
+    options?: RegisterProfileOptions
+  ) => Promise<AuthActionResult>;
+  signInAsGuest: () => Promise<AuthActionResult>;
+  signInWithGoogle: () => Promise<AuthActionResult>;
+  sendPasswordReset: (email: string) => Promise<AuthActionResult>;
   signOutCloudAccount: () => Promise<void>;
   forceSyncNow: () => Promise<void>;
 }
@@ -134,6 +161,11 @@ function cloneSeed(): LabaJagaState {
 export function LabaJagaProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<LabaJagaState>(() => cloneSeed());
   const [hydrated, setHydrated] = useState(false);
+  const [authInitialized, setAuthInitialized] = useState(!isFirebaseConfigured);
+  const [localGuestAuthenticated, setLocalGuestAuthenticated] = useState(false);
+  const [hasSeenOnboarding, setHasSeenOnboarding] = useState(false);
+  const [keepSignedIn, setKeepSignedIn] = useState(true);
+  const [pendingRegistrationSuccess, setPendingRegistrationSuccess] = useState(false);
   const [cloudSync, setCloudSync] = useState<CloudSyncState>(() => ({
     configured: isFirebaseConfigured,
     status: isFirebaseConfigured ? 'connecting' : 'disabled',
@@ -147,9 +179,14 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
   const stateRef = useRef<LabaJagaState>(state);
   const lastSyncedHashesRef = useRef<DocHashMap>({});
   const cloudReadyForPushRef = useRef(false);
-  const anonSignInAttemptedRef = useRef(false);
   const activeUidRef = useRef<string | null>(null);
   const pushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const keepSignedInRef = useRef(true);
+  const coldStartCheckedRef = useRef(false);
+  const pendingRegistrationProfileRef = useRef<{
+    merchantName?: string;
+    merchantEmail?: string;
+  } | null>(null);
 
   useEffect(() => {
     stateRef.current = state;
@@ -157,9 +194,21 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem(STORAGE_KEY)
-      .then((raw) => {
-        if (!active || !raw) return;
+    Promise.all([
+      AsyncStorage.getItem(STORAGE_KEY),
+      AsyncStorage.getItem(ONBOARDING_KEY),
+      AsyncStorage.getItem(KEEP_SIGNED_IN_KEY),
+    ])
+      .then(([raw, onboardingFlag, keepFlag]) => {
+        if (!active) return;
+        if (onboardingFlag === 'true') {
+          setHasSeenOnboarding(true);
+        }
+        if (keepFlag === 'false') {
+          setKeepSignedIn(false);
+          keepSignedInRef.current = false;
+        }
+        if (!raw) return;
         const parsed = JSON.parse(raw) as Partial<LabaJagaState>;
         if (parsed && Array.isArray(parsed.menus) && Array.isArray(parsed.ingredients)) {
           const migratedMenus = parsed.menus.map((m) => ({
@@ -208,10 +257,17 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
 
   // Firebase Auth + Live Firestore subscription (runs after AsyncStorage hydration)
   useEffect(() => {
-    if (!hydrated || !isFirebaseConfigured) return;
+    if (!hydrated) return;
+    if (!isFirebaseConfigured) {
+      setAuthInitialized(true);
+      return;
+    }
     const auth = getFirebaseAuth();
     const db = getFirebaseDb();
-    if (!auth || !db) return;
+    if (!auth || !db) {
+      setAuthInitialized(true);
+      return;
+    }
 
     let unsubFirestore: (() => void) | null = null;
     let mounted = true;
@@ -235,39 +291,43 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
       clearFirestore();
 
       if (!user) {
+        coldStartCheckedRef.current = true;
         setCloudSync((prev) => ({
           ...prev,
           configured: true,
-          status: 'connecting',
+          status: 'disabled',
           uid: null,
           email: null,
           isAnonymous: true,
           errorMessage: null,
         }));
-        if (!anonSignInAttemptedRef.current) {
-          anonSignInAttemptedRef.current = true;
-          signInAnonymously(auth).catch((err) => {
-            if (!mounted) return;
-            anonSignInAttemptedRef.current = false;
-            if (isOfflineError(err)) {
-              setCloudSync((prev) => ({
-                ...prev,
-                status: 'offline',
-                errorMessage: 'Tidak ada koneksi untuk autentikasi Firebase.',
-              }));
-            } else {
-              setCloudSync((prev) => ({
-                ...prev,
-                status: 'error',
-                errorMessage: mapFirebaseAuthError(err),
-              }));
-            }
-          });
-        }
+        setAuthInitialized(true);
         return;
       }
 
-      anonSignInAttemptedRef.current = false;
+      if (!coldStartCheckedRef.current && !keepSignedInRef.current) {
+        coldStartCheckedRef.current = true;
+        signOut(auth).catch(() => {
+          if (mounted) setAuthInitialized(true);
+        });
+        return;
+      }
+      coldStartCheckedRef.current = true;
+
+      let initialStateForUser = stateRef.current;
+      const regProfile = pendingRegistrationProfileRef.current;
+      if (regProfile) {
+        pendingRegistrationProfileRef.current = null;
+        const fresh = cloneSeed();
+        initialStateForUser = {
+          ...fresh,
+          merchantName: regProfile.merchantName || fresh.merchantName,
+          merchantEmail: regProfile.merchantEmail || user.email || fresh.merchantEmail,
+        };
+        stateRef.current = initialStateForUser;
+        setState(initialStateForUser);
+      }
+
       activeUidRef.current = user.uid;
       setCloudSync((prev) => ({
         ...prev,
@@ -278,8 +338,9 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
         isAnonymous: user.isAnonymous,
         errorMessage: null,
       }));
+      setAuthInitialized(true);
 
-      unsubFirestore = subscribeMerchantState(db, user.uid, stateRef.current, {
+      unsubFirestore = subscribeMerchantState(db, user.uid, initialStateForUser, {
         onRemoteState: (remoteState, hashes) => {
           if (!mounted) return;
           lastSyncedHashesRef.current = hashes;
@@ -1013,6 +1074,29 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const completeOnboarding = useCallback(async () => {
+    setHasSeenOnboarding(true);
+    try {
+      await AsyncStorage.setItem(ONBOARDING_KEY, 'true');
+    } catch {
+      // Ignore storage error
+    }
+  }, []);
+
+  const setKeepSignedInPreference = useCallback(async (keep: boolean) => {
+    setKeepSignedIn(keep);
+    keepSignedInRef.current = keep;
+    try {
+      await AsyncStorage.setItem(KEEP_SIGNED_IN_KEY, keep ? 'true' : 'false');
+    } catch {
+      // Ignore storage error
+    }
+  }, []);
+
+  const completeRegistrationSuccess = useCallback(() => {
+    setPendingRegistrationSuccess(false);
+  }, []);
+
   const signInWithEmail = useCallback(
     async (email: string, password: string): Promise<AuthActionResult> => {
       const auth = getFirebaseAuth();
@@ -1041,7 +1125,11 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
   );
 
   const registerWithEmail = useCallback(
-    async (email: string, password: string): Promise<AuthActionResult> => {
+    async (
+      email: string,
+      password: string,
+      options?: RegisterProfileOptions
+    ): Promise<AuthActionResult> => {
       const auth = getFirebaseAuth();
       if (!auth) {
         return { ok: false, error: 'Firebase belum dikonfigurasi.' };
@@ -1050,12 +1138,27 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
       if (!cleanEmail || password.length < 6) {
         return { ok: false, error: 'Masukkan email valid dan kata sandi minimal 6 karakter.' };
       }
+      const firstName = options?.firstName?.trim() ?? '';
+      const warungName = options?.merchantName?.trim() ?? '';
+      const combinedMerchant =
+        warungName || (firstName ? `Warung ${firstName}` : INITIAL_SEED_STATE.merchantName);
+      const displayName = [firstName, warungName].filter(Boolean).join(' - ') || combinedMerchant;
+
       try {
         setCloudSync((prev) => ({ ...prev, status: 'connecting', errorMessage: null }));
+        pendingRegistrationProfileRef.current = {
+          merchantName: combinedMerchant,
+          merchantEmail: cleanEmail,
+        };
+        setPendingRegistrationSuccess(true);
+
         const currentUser = auth.currentUser;
         if (currentUser?.isAnonymous) {
           const cred = EmailAuthProvider.credential(cleanEmail, password);
           const linked = await linkWithCredential(currentUser, cred);
+          if (displayName) {
+            await updateProfile(linked.user, { displayName }).catch(() => {});
+          }
           setCloudSync((prev) => ({
             ...prev,
             status: 'synced',
@@ -1064,16 +1167,21 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
             isAnonymous: false,
             errorMessage: null,
           }));
+          setState((prev) => ({
+            ...prev,
+            merchantName: combinedMerchant,
+            merchantEmail: cleanEmail,
+          }));
         } else {
-          await createUserWithEmailAndPassword(auth, cleanEmail, password);
+          const result = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+          if (displayName) {
+            await updateProfile(result.user, { displayName }).catch(() => {});
+          }
         }
-        setState((prev) =>
-          prev.merchantEmail === INITIAL_SEED_STATE.merchantEmail || !prev.merchantEmail
-            ? { ...prev, merchantEmail: cleanEmail }
-            : prev
-        );
         return { ok: true };
       } catch (err) {
+        pendingRegistrationProfileRef.current = null;
+        setPendingRegistrationSuccess(false);
         const message = mapFirebaseAuthError(err);
         setCloudSync((prev) => ({
           ...prev,
@@ -1086,9 +1194,75 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  const signOutCloudAccount = useCallback(async () => {
+  const signInAsGuest = useCallback(async (): Promise<AuthActionResult> => {
     const auth = getFirebaseAuth();
-    if (!auth) return;
+    if (!auth) {
+      setLocalGuestAuthenticated(true);
+      return { ok: true };
+    }
+    try {
+      setCloudSync((prev) => ({ ...prev, status: 'connecting', errorMessage: null }));
+      await signInAnonymously(auth);
+      return { ok: true };
+    } catch (err) {
+      const message = mapFirebaseAuthError(err);
+      setCloudSync((prev) => ({
+        ...prev,
+        status: isOfflineError(err) ? 'offline' : 'error',
+        errorMessage: message,
+      }));
+      return { ok: false, error: message };
+    }
+  }, []);
+
+  const signInWithGoogle = useCallback(async (): Promise<AuthActionResult> => {
+    const auth = getFirebaseAuth();
+    if (!auth) {
+      return { ok: false, error: 'Firebase belum dikonfigurasi.' };
+    }
+    if (Platform.OS !== 'web') {
+      return {
+        ok: false,
+        error:
+          'Login Google cepat tersedia di Web. Untuk perangkat HP, silakan masuk dengan Email & Kata Sandi atau Mode Tamu.',
+      };
+    }
+    try {
+      setCloudSync((prev) => ({ ...prev, status: 'connecting', errorMessage: null }));
+      const provider = new GoogleAuthProvider();
+      await signInWithPopup(auth, provider);
+      return { ok: true };
+    } catch (err) {
+      const message = mapFirebaseAuthError(err);
+      setCloudSync((prev) => ({
+        ...prev,
+        status: isOfflineError(err) ? 'offline' : 'error',
+        errorMessage: message,
+      }));
+      return { ok: false, error: message };
+    }
+  }, []);
+
+  const sendPasswordReset = useCallback(async (email: string): Promise<AuthActionResult> => {
+    const auth = getFirebaseAuth();
+    if (!auth) {
+      return { ok: false, error: 'Firebase belum dikonfigurasi.' };
+    }
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      return { ok: false, error: 'Masukkan alamat email terlebih dahulu.' };
+    }
+    try {
+      await sendPasswordResetEmail(auth, cleanEmail);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: mapFirebaseAuthError(err) };
+    }
+  }, []);
+
+  const signOutCloudAccount = useCallback(async () => {
+    setPendingRegistrationSuccess(false);
+    setLocalGuestAuthenticated(false);
     const fresh = cloneSeed();
     setState(fresh);
     try {
@@ -1096,8 +1270,10 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore
     }
-    anonSignInAttemptedRef.current = false;
-    await signOut(auth);
+    const auth = getFirebaseAuth();
+    if (auth) {
+      await signOut(auth);
+    }
   }, []);
 
   const forceSyncNow = useCallback(async () => {
@@ -1137,10 +1313,17 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const isAuthenticated = Boolean(cloudSync.uid) || localGuestAuthenticated;
+
   const value = useMemo<LabaJagaContextValue>(
     () => ({
       state,
       hydrated,
+      authInitialized,
+      isAuthenticated,
+      hasSeenOnboarding,
+      keepSignedIn,
+      pendingRegistrationSuccess,
       cloudSync,
       ingredientsById,
       menuReports,
@@ -1160,14 +1343,25 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
       applyMarketBenchmarkPrice,
       updateMerchantSettings,
       resetDemoData,
+      completeOnboarding,
+      setKeepSignedInPreference,
+      completeRegistrationSuccess,
       signInWithEmail,
       registerWithEmail,
+      signInAsGuest,
+      signInWithGoogle,
+      sendPasswordReset,
       signOutCloudAccount,
       forceSyncNow,
     }),
     [
       state,
       hydrated,
+      authInitialized,
+      isAuthenticated,
+      hasSeenOnboarding,
+      keepSignedIn,
+      pendingRegistrationSuccess,
       cloudSync,
       ingredientsById,
       menuReports,
@@ -1187,8 +1381,14 @@ export function LabaJagaProvider({ children }: { children: ReactNode }) {
       applyMarketBenchmarkPrice,
       updateMerchantSettings,
       resetDemoData,
+      completeOnboarding,
+      setKeepSignedInPreference,
+      completeRegistrationSuccess,
       signInWithEmail,
       registerWithEmail,
+      signInAsGuest,
+      signInWithGoogle,
+      sendPasswordReset,
       signOutCloudAccount,
       forceSyncNow,
     ]

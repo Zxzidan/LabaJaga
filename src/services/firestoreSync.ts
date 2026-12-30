@@ -460,10 +460,12 @@ export function mapFirebaseAuthError(err: unknown): string {
   switch (code) {
     case 'auth/invalid-email':
       return 'Format email tidak valid.';
+    case 'auth/missing-email':
+      return 'Masukkan alamat email Anda terlebih dahulu.';
     case 'auth/weak-password':
       return 'Kata sandi minimal 6 karakter.';
     case 'auth/email-already-in-use':
-      return 'Email ini sudah terdaftar. Silakan pilih tab Masuk Akun.';
+      return 'Email ini sudah terdaftar. Silakan masuk dengan akun Anda.';
     case 'auth/credential-already-in-use':
       return 'Email ini sudah terhubung dengan akun lain. Silakan Masuk Akun.';
     case 'auth/invalid-credential':
@@ -475,7 +477,11 @@ export function mapFirebaseAuthError(err: unknown): string {
     case 'auth/network-request-failed':
       return 'Tidak ada koneksi internet. Periksa jaringan lalu coba lagi.';
     case 'auth/operation-not-allowed':
-      return 'Metode login Email/Password belum diaktifkan di Firebase Console.';
+      return 'Metode login ini belum diaktifkan di Firebase Console.';
+    case 'auth/popup-closed-by-user':
+      return 'Jendela login ditutup sebelum selesai.';
+    case 'auth/unauthorized-domain':
+      return 'Domain aplikasi belum diizinkan di Firebase Console (Authorized domains).';
     default:
       return 'Gagal memproses akun Firebase. Silakan coba lagi.';
   }
